@@ -1,0 +1,17 @@
+# Eva 3 local runtimes and temporary conversion files
+/.tools/
+/.tmp/
+/.playwright/browsers/
+/.playwright/
+/.codex/
+# Workspace-wide skills unrelated to this application are local tooling.
+/.agents/skills/banner-design/
+/.agents/skills/brand/
+/.agents/skills/design/
+/.agents/skills/design-system/
+/.agents/skills/impeccable/
+/.agents/skills/playwright-cli/
+/.agents/skills/security-audit/
+/.agents/skills/slides/
+/.agents/skills/ui-styling/
+/.agents/skills/ui-ux-pro-max/

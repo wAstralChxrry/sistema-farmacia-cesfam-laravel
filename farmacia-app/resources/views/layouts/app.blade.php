@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name', 'Farmacia CESFAM') }}</title>
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] antialiased">
+        <div x-data="{ mobileNavOpen: false, logoutOpen: false }" class="min-h-screen">
+            @include('layouts.navigation')
+
+            <div class="min-h-screen sm:pl-16 min-[1200px]:pl-64">
+                <header class="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-[#CBD5E1] bg-white px-4 sm:px-6">
+                    <div class="flex items-center gap-3">
+                        <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg border border-[#CBD5E1] text-[#334155] sm:hidden" @click="mobileNavOpen = !mobileNavOpen" aria-label="Abrir menú">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                        </button>
+                        <span class="hidden text-sm text-[#475569] sm:inline">CESFAM Las Araucarias · Farmacia</span>
+                        <span class="text-sm font-semibold text-[#0F172A] sm:hidden">Farmacia CESFAM</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="hidden text-right sm:block">
+                            <div class="text-sm font-semibold">{{ auth()->user()->name }}</div>
+                            <div class="text-xs text-[#64748B]">{{ auth()->user()->role->label() }}</div>
+                        </div>
+                        <span class="flex size-10 items-center justify-center rounded-full bg-[#E6F1FB] text-sm font-semibold text-[#0F6CBD]" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+                        <button type="button" class="hidden rounded-lg border border-[#0F6CBD] px-3 py-2 text-sm font-medium text-[#0F6CBD] hover:bg-[#EFF6FC] sm:inline-flex" @click="logoutOpen = true">Cerrar sesión</button>
+                    </div>
+                </header>
+
+                <main class="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                    @isset($header)
+                        <div class="mb-6">{{ $header }}</div>
+                    @endisset
+
+                    @if (session('status'))
+                        <div role="status" class="mb-5 rounded-lg border border-[#86EFAC] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">{{ session('status') }}</div>
+                    @endif
+
+                    @if ($errors->has('status'))
+                        <div role="alert" class="mb-5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">{{ $errors->first('status') }}</div>
+                    @endif
+
+                    {{ $slot }}
+                </main>
+            </div>
+
+            <div x-show="logoutOpen" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" @keydown.escape.window="logoutOpen = false">
+                <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" @click.outside="logoutOpen = false" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+                    <h2 id="logout-title" class="text-lg font-semibold">¿Cerrar sesión?</h2>
+                    <p class="mt-2 text-sm text-[#475569]">Tu sesión se cerrará en este dispositivo.</p>
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button type="button" class="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-medium" @click="logoutOpen = false">Cancelar</button>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="rounded-lg bg-[#0F6CBD] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B5595]">Cerrar sesión</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
