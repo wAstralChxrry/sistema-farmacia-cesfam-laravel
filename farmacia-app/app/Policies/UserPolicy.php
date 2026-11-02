@@ -12,7 +12,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->role === UserRole::Administrador;
+        return $user->role === UserRole::Administrador && $user->hasPermission('usuarios.gestionar');
     }
 
     /**
@@ -20,7 +20,7 @@ class UserPolicy
      */
     public function view(User $user, User $model): bool
     {
-        return $user->role === UserRole::Administrador;
+        return $user->role === UserRole::Administrador && $user->hasPermission('usuarios.gestionar');
     }
 
     /**
@@ -28,7 +28,7 @@ class UserPolicy
      */
     public function create(User $user): bool
     {
-        return $user->role === UserRole::Administrador;
+        return $user->role === UserRole::Administrador && $user->hasPermission('usuarios.gestionar');
     }
 
     /**
@@ -36,7 +36,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->role === UserRole::Administrador;
+        return $user->role === UserRole::Administrador && $user->hasPermission('usuarios.gestionar');
     }
 
     /**

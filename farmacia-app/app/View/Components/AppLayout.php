@@ -12,6 +12,12 @@ class AppLayout extends Component
      */
     public function render(): View
     {
-        return view('layouts.app');
+        $user = request()->user();
+
+        return view('layouts.app', [
+            'currentUserName' => $user->name,
+            'currentRoleLabel' => $user->role->label(),
+            'navigationModules' => $user->role->navigation(),
+        ]);
     }
 }

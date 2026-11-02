@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <a href="{{ route('dashboard') }}" class="text-sm font-medium text-[#0F6CBD] hover:underline">← Volver al Dashboard</a>
+            <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 text-sm font-medium text-[#0F6CBD] hover:underline"><x-arrow-icon direction="left" /> Volver al Dashboard</a>
             <h1 class="mt-3 text-2xl font-bold">{{ $moduleName }}</h1>
         </div>
     </x-slot>

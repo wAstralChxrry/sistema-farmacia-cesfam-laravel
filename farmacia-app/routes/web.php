@@ -7,15 +7,16 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
+    Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
 
-    Route::middleware('role:administrador')->group(function (): void {
+    Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);
         Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
     });
 
     Route::get('/controlados', fn () => view('modules.not-ready', ['moduleName' => 'Libro de controlados']))
-        ->middleware('role:administrador,quimico_farmaceutico')
+        ->middleware(['role:administrador,quimico_farmaceutico', 'permission:controlados.consultar'])
         ->name('controlled-ledger.index');
 });
 

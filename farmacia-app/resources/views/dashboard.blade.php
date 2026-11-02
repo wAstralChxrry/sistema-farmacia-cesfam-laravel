@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div>
             <p class="text-sm font-medium text-[#0F766E]">Vista de {{ $role->label() }}</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Hola, {{ auth()->user()->name }}</h1>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-[#0F172A]">Hola, {{ $userName }}</h1>
             <p class="mt-2 text-sm text-[#64748B]">Este es tu espacio de trabajo en Farmacia CESFAM.</p>
         </div>
     </x-slot>
@@ -57,7 +57,7 @@
                     <h3 class="mt-4 font-semibold text-[#0F172A]">{{ $module['label'] }}</h3>
                     <div class="mt-auto pt-4">
                         @if ($moduleAvailable)
-                            <a href="{{ route($moduleRoute) }}" class="inline-flex min-h-10 items-center text-sm font-semibold text-[#0F6CBD] hover:underline">Abrir módulo <span class="ml-1" aria-hidden="true">→</span></a>
+                            <a href="{{ route($moduleRoute) }}" class="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-[#0F6CBD] hover:underline">Abrir módulo <x-arrow-icon /></a>
                         @else
                             <span class="text-sm text-[#64748B]">Se habilitará en su sprint.</span>
                         @endif

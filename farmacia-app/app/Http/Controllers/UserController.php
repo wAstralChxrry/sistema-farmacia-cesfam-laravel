@@ -5,45 +5,33 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
-use App\Models\AuditEvent;
 use App\Models\User;
+use App\Services\UserDirectoryService;
 use App\Services\UserManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, UserDirectoryService $directory): View
     {
-        $this->authorize('viewAny', User::class);
+        Gate::authorize('viewAny', User::class);
 
-        $users = User::query()
-            ->when($request->filled('q'), function ($query) use ($request): void {
-                $search = trim((string) $request->query('q'));
-                $query->where(function ($query) use ($search): void {
-                    $query->where('rut', 'like', "%{$search}%")
-                        ->orWhere('name', 'like', "%{$search}%");
-                });
-            })
-            ->when($request->filled('role'), fn ($query) => $query->where('role', $request->query('role')))
-            ->when($request->query('status') === 'active', fn ($query) => $query->where('is_active', true))
-            ->when($request->query('status') === 'inactive', fn ($query) => $query->where('is_active', false))
-            ->orderBy('name')
-            ->paginate(10)
-            ->withQueryString();
+        $counts = $directory->counts();
 
         return view('users.index', [
-            'users' => $users,
+            'users' => $directory->users($request->only(['q', 'role', 'status'])),
             'roles' => UserRole::cases(),
-            'activeCount' => User::query()->where('is_active', true)->count(),
-            'inactiveCount' => User::query()->where('is_active', false)->count(),
+            'activeCount' => $counts['activeUsers'],
+            'inactiveCount' => $counts['inactiveUsers'],
         ]);
     }
 
     public function create(): View
     {
-        $this->authorize('create', User::class);
+        Gate::authorize('create', User::class);
 
         return view('users.create', ['roles' => UserRole::cases()]);
     }
@@ -55,26 +43,19 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', 'Usuario creado.');
     }
 
-    public function show(User $user): View
+    public function show(User $user, UserDirectoryService $directory): View
     {
-        $this->authorize('view', $user);
+        Gate::authorize('view', $user);
 
         return view('users.history', [
             'user' => $user,
-            'events' => AuditEvent::query()
-                ->where(function ($query) use ($user): void {
-                    $query->where('subject_user_id', $user->getKey())
-                        ->orWhere('actor_user_id', $user->getKey());
-                })
-                ->with(['actor', 'subject'])
-                ->latest()
-                ->paginate(15),
+            'events' => $directory->history($user),
         ]);
     }
 
     public function edit(User $user): View
     {
-        $this->authorize('update', $user);
+        Gate::authorize('update', $user);
 
         return view('users.edit', ['user' => $user, 'roles' => UserRole::cases()]);
     }
@@ -88,7 +69,7 @@ class UserController extends Controller
 
     public function toggleStatus(User $user, UserManagementService $userManagement): RedirectResponse
     {
-        $this->authorize('update', $user);
+        Gate::authorize('update', $user);
         $userManagement->setActive($user, ! $user->is_active);
 
         return redirect()->route('users.index')->with('status', $user->is_active ? 'Usuario reactivado.' : 'Usuario desactivado.');

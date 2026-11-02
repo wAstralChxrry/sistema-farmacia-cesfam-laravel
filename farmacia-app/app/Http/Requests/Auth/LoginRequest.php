@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Rules\ChileanRut;
 use App\Services\AuditLogger;
+use App\Services\LoginAttemptService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -50,15 +51,24 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt([
-            'rut' => $this->string('rut')->toString(),
-            'password' => $this->input('password'),
-            'is_active' => true,
-        ])) {
+        $result = app(LoginAttemptService::class)->attempt(
+            $this->string('rut')->toString(),
+            $this->string('password')->toString(),
+        );
+
+        if ($result['status'] === 'blocked') {
+            event(new Lockout($this));
+            app(AuditLogger::class)->record('login.blocked', details: ['rut' => $this->string('rut')->toString()]);
+            throw ValidationException::withMessages([
+                'rut' => 'Credenciales no válidas o acceso temporalmente bloqueado.',
+            ]);
+        }
+
+        if ($result['status'] !== 'success') {
             RateLimiter::hit($this->throttleKey(), 900);
             app(AuditLogger::class)->record('login.failed', details: ['rut' => $this->string('rut')->toString()]);
 
-            if (RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+            if ($result['status'] === 'locked' || RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
                 event(new Lockout($this));
                 app(AuditLogger::class)->record('login.blocked', details: ['rut' => $this->string('rut')->toString()]);
             }
@@ -68,6 +78,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        Auth::login($result['user']);
         RateLimiter::clear($this->throttleKey());
     }
 
@@ -95,6 +106,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('rut')).'|'.$this->ip());
+        return 'login:'.Str::transliterate(Str::lower($this->string('rut')));
     }
 }

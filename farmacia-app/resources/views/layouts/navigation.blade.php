@@ -1,4 +1,4 @@
-<aside class="fixed inset-y-0 left-0 z-30 hidden w-16 border-r border-[#CBD5E1] bg-white sm:flex sm:flex-col min-[1200px]:w-64">
+<aside class="fixed inset-y-0 left-0 z-30 hidden w-16 border-r border-[#CBD5E1] bg-white sm:flex sm:flex-col min-[75rem]:w-64">
     @include('layouts.sidebar-menu')
 </aside>
 
