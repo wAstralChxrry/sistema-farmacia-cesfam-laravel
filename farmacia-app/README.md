@@ -32,6 +32,14 @@ Actualizado al 2 de noviembre de 2026:
 - Comprobaciones de HU-01: dieciocho pruebas Feature con 124 aserciones aprobaron en SQLite aislado; catorce de ellas también aprobaron previamente en MySQL aislado, incluyendo migración/reversión, conservación de usuario y auditoría, permisos y bloqueo. Antes de migrar la base Docker se restauraron respaldos en MySQL aislado y se contrastaron usuarios y auditoría; después se comprobó el login y la pantalla de usuarios en Chromium. Cinco pruebas JavaScript verificaron aviso, renovación, expiración, desplazamiento y sincronización entre pestañas con tiempo simulado. Pint y la compilación frontend aprobaron. En Chromium con reloj real y base aislada, el aviso apareció a los 840,1 s y la redirección a los 900,3 s; luego se rechazó el acceso a la página protegida. El usuario aceptó la interfaz; la aceptación funcional completa, Dusk, ZAP y k6 siguen pendientes.
 - La interfaz usa iconos vectoriales y no debe incorporar emojis; el favicon SVG está en `public/favicon.svg`.
 
+## Rama y siguiente paso
+
+El repositorio de GitHub es privado. HU-01 está en la rama `hu-01-usuarios-y-acceso` y en el [pull request #2](https://github.com/wAstralChxrry/sistema-farmacia-cesfam-laravel/pull/2), fusionado en `main`. La revisión funcional completa y la revisión con el compañero están pendientes. La documentación posterior a HU-01 se registra en un commit adicional.
+
+El siguiente desarrollo planificado es HU-02: productos con nombre, categoría y código de barras único; consulta de stock por categoría y separación de vitrina y bodega. Antes de implementarlo hay que contrastar el modelo y las pantallas de Eva 2. HU-03 aborda los lotes y FEFO. Ninguna de estas historias está implementada todavía.
+
+Para colaborar, revisar los cambios antes de acordar su fusión y trabajar en ramas descriptivas sin el prefijo `codex/`. Escribir los mensajes de commit en español. No subir `.env`, claves, respaldos ni credenciales.
+
 ## Requisitos locales
 
 Las herramientas están dentro de `../.tools/` y dependencias de Node dentro de `node_modules/`.
