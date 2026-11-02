@@ -1,0 +1,70 @@
+name: cesfam-farmacia
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8010
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: cesfam_farmacia
+      DB_USERNAME: cesfam_app
+      DB_PASSWORD: cesfam-local-app
+    volumes:
+      - .:/var/www/html
+      - cesfam_vendor:/var/www/html/vendor
+      - cesfam_public_build:/var/www/html/public/build
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8010:80"
+    volumes:
+      - .:/var/www/html:ro
+      - cesfam_public_build:/var/www/html/public/build:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cesfam_farmacia
+      MYSQL_USER: cesfam_app
+      MYSQL_PASSWORD: cesfam-local-app
+      MYSQL_ROOT_PASSWORD: cesfam-local-root
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - cesfam_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  vite:
+    image: node:24-alpine
+    working_dir: /var/www/html
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - .:/var/www/html
+      - cesfam_node_modules:/var/www/html/node_modules
+
+volumes:
+  cesfam_mysql_data:
+  cesfam_vendor:
+  cesfam_node_modules:
+  cesfam_public_build:

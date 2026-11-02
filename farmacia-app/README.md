@@ -49,6 +49,46 @@ cd .\farmacia-app
 
 Abre <http://127.0.0.1:8000/login>. Si estás trabajando en archivos frontend y necesitas recarga en caliente, inicia `npm run dev` en una tercera terminal desde `farmacia-app`. Para apagar, usa Ctrl+C en las terminales de Laravel/Vite y ejecuta `.\.tools\mysql\stop.ps1` desde `Eva 3`.
 
+## Iniciar con Docker (recomendado para colaborar)
+
+El entorno Docker de desarrollo usa PHP-FPM, Nginx, MySQL 8.4 y Vite. Funciona con Docker Engine en Ubuntu/WSL 2 o Docker Desktop con integración WSL 2. Docker publica el sitio solo en `127.0.0.1:8010`, MySQL solo en `127.0.0.1:3308`, y Vite en `127.0.0.1:5173`; estos puertos evitan chocar con el servidor local 8000 y MySQL local 3307. Las credenciales escritas en `compose.yaml` son ficticias y exclusivas de la base de desarrollo local. No las uses en AWS.
+
+Requisitos: Docker Engine y el plugin Compose (`docker compose version`), o Docker Desktop con backend WSL 2. Conserva el archivo `farmacia-app/.env` local, que no se sube a Git. En una copia nueva, créalo desde el ejemplo antes de iniciar:
+
+```bash
+cp .env.example .env
+```
+
+Desde `farmacia-app/`, inicia los servicios:
+
+```bash
+docker compose config
+docker compose up -d --build
+docker compose ps
+```
+
+La primera construcción descarga imágenes e instala dependencias; puede tardar varios minutos. Una vez que MySQL esté saludable, prepara el esquema y abre <http://localhost:8010/login>:
+
+```bash
+docker compose exec app php artisan migrate
+```
+
+Si `APP_KEY` está vacío en `.env`, genéralo una sola vez con `docker compose exec app php artisan key:generate`. No vuelvas a generarlo en un entorno con datos existentes, porque invalida datos cifrados y sesiones.
+
+Vite queda activo con recarga de frontend. Si cambian `composer.json` o `composer.lock`, actualiza el volumen de dependencias con `docker compose exec app composer install`; si cambian `package.json` o `package-lock.json`, reinicia Vite para que ejecute `npm ci`:
+
+```bash
+docker compose restart vite
+```
+
+Para detener los contenedores sin borrar la base local:
+
+```bash
+docker compose down
+```
+
+No agregues `-v` salvo que quieras borrar deliberadamente el volumen de MySQL y todos los datos de esa base local. Para ver registros, ejecuta `docker compose logs -f app web db vite`.
+
 ## Crear el primer Administrador
 
 El seeder crea el usuario inicial únicamente si configuras los valores localmente. Edita `farmacia-app/.env` (está ignorado por Git) y define:
