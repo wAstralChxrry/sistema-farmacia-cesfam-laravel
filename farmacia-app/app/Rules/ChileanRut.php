@@ -9,7 +9,12 @@ class ChileanRut implements ValidationRule
 {
     public static function normalize(string $rut): string
     {
-        $cleanRut = strtoupper((string) preg_replace('/[^0-9K]/i', '', $rut));
+        $rut = strtoupper(trim($rut));
+        if (! preg_match('/^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})-?[0-9K]$/', $rut)) {
+            return $rut;
+        }
+
+        $cleanRut = str_replace(['.', '-'], '', $rut);
 
         if (strlen($cleanRut) < 2) {
             return $cleanRut;

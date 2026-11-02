@@ -3,24 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
-use App\Models\User;
+use App\Services\UserDirectoryService;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(Request $request, UserDirectoryService $directory): View
     {
-        $user = request()->user();
+        $user = $request->user();
+        $counts = $user->role === UserRole::Administrador ? $directory->counts() : null;
 
         return view('dashboard', [
             'role' => $user->role,
+            'userName' => $user->name,
             'modules' => $user->role->navigation(),
-            'activeUsers' => $user->role === UserRole::Administrador
-                ? User::query()->where('is_active', true)->count()
-                : null,
-            'inactiveUsers' => $user->role === UserRole::Administrador
-                ? User::query()->where('is_active', false)->count()
-                : null,
+            'activeUsers' => $counts['activeUsers'] ?? null,
+            'inactiveUsers' => $counts['inactiveUsers'] ?? null,
         ]);
     }
 }

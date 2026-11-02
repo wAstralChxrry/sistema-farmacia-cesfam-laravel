@@ -10,16 +10,27 @@ Aplicación académica para simular la gestión de una farmacia asistencial CESF
 - Trabaja solo en esta carpeta y en las herramientas locales bajo `../.tools/`. No instales runtimes o skills globalmente y no busques en carpetas vecinas.
 - Usa exclusivamente datos ficticios. No subas `.env`, claves, datos personales ni credenciales de demostración a Git.
 
+## Arquitectura y diferencias con Eva 2
+
+El informe organiza Laravel en presentación (`resources/views`, Blade), aplicación (`routes` y `app/Http`), dominio (`app/Services` y `app/Policies`) y persistencia (`app/Models` y `database`). Las consultas de usuarios e historial están en `UserDirectoryService`; los controladores coordinan la solicitud y las vistas reciben datos preparados.
+
+Laravel/PHP con MVC, Blade, HTML y CSS son tecnologías definidas en el informe. Vite, Tailwind y Alpine son herramientas añadidas en esta implementación, no decisiones identificadas como definidas en Eva 2. Vite compila los archivos CSS y JavaScript; en el arranque Docker habitual Nginx entrega los archivos compilados y no es necesario ejecutar el servidor de Vite. La configuración Docker es para desarrollo local; la infraestructura AWS sigue pendiente.
+
+**Datos de HU-01:** las tablas `roles`, `permisos` y `rol_permiso` están relacionadas con `users.role_id`; el usuario guarda `failed_attempts` y `locked_until`. La autorización de los módulos actuales consulta los permisos de dashboard, usuarios y consulta de controlados. Los permisos de módulos futuros se incorporarán con sus historias. Se conservan los nombres Laravel `users` y `audit_events`, en vez de `usuarios` y `auditoria_log` del MER; la estructura de auditoría también debe contrastarse al desarrollar los demás módulos.
+
 ## Estado de implementación
 
-Actualizado al 19 de octubre de 2026:
+Actualizado al 2 de noviembre de 2026:
 
-- **HU-01:** implementada en código, pendiente de verificación funcional y aceptación. Incluye acceso por RUT/contraseña, roles y navegación por rol, administración de usuarios, desactivación/reactivación con historial, auditoría y rechazo de cuentas desactivadas.
-- El bloqueo luego de cinco intentos fallidos está configurado por 15 minutos. El informe fija cinco intentos, pero no la duración: 15 minutos es una decisión provisional que debe confirmarse. La expiración de sesión por inactividad a los 15 minutos y el aviso en el minuto 14 requieren verificación.
+- **HU-01:** implementada en código; el usuario aceptó la interfaz el 2 de noviembre de 2026. La aceptación funcional completa sigue pendiente. Incluye acceso por RUT/contraseña, roles y navegación por rol, administración de usuarios, desactivación/reactivación con historial, auditoría y rechazo de cuentas desactivadas. Los permisos de módulos todavía no implementados no se consideran terminados.
+- El bloqueo por RUT tras cinco intentos dura 15 minutos, como indica el informe. La sesión está configurada para 15 minutos de inactividad e incluye un aviso al minuto 14 con opción de continuar; el desplazamiento con la rueda del mouse cuenta como actividad y las pestañas sincronizan la renovación.
+- Los formularios de acceso y usuarios formatean el RUT al escribir; el servidor valida RUT, duplicados, teléfono, rol y contraseña. La confirmación de contraseña y el teléfono informan errores en el navegador.
+- Los accesos denegados se registran y el administrador puede verlos en Usuarios > Historial del usuario. El módulo global de Auditoría aún no está implementado. La página 404 está personalizada.
 - `/controlados` es una pantalla protegida placeholder. No es el libro de controlados y no completa HU-08.
 - **HU-02 a HU-12:** pendientes. Próximo trabajo: HU-02 (productos, categorías y ubicaciones), después HU-03 (inventario por lote y FEFO), Sprint 2.
-- El primer usuario Administrador aún debe crearse según los pasos siguientes. No existe contraseña predeterminada.
-- Comprobaciones registradas: Pint, build frontend, listado de rutas, caché de vistas, estado de migraciones y HTTP 200 en `/login`. No se ejecutaron PHPUnit, Dusk, aceptación de navegador, ZAP ni k6; HU-01 aún no está aceptada.
+- En la base Docker de esta máquina se creó un Administrador ficticio para acceso local. Cada base nueva necesita su propio usuario inicial; las credenciales no se guardan en el repositorio.
+- Comprobaciones de HU-01: dieciocho pruebas Feature con 124 aserciones aprobaron en SQLite aislado; catorce de ellas también aprobaron previamente en MySQL aislado, incluyendo migración/reversión, conservación de usuario y auditoría, permisos y bloqueo. Antes de migrar la base Docker se restauraron respaldos en MySQL aislado y se contrastaron usuarios y auditoría; después se comprobó el login y la pantalla de usuarios en Chromium. Cinco pruebas JavaScript verificaron aviso, renovación, expiración, desplazamiento y sincronización entre pestañas con tiempo simulado. Pint y la compilación frontend aprobaron. En Chromium con reloj real y base aislada, el aviso apareció a los 840,1 s y la redirección a los 900,3 s; luego se rechazó el acceso a la página protegida. El usuario aceptó la interfaz; la aceptación funcional completa, Dusk, ZAP y k6 siguen pendientes.
+- La interfaz usa iconos vectoriales y no debe incorporar emojis; el favicon SVG está en `public/favicon.svg`.
 
 ## Requisitos locales
 
@@ -51,7 +62,7 @@ Abre <http://127.0.0.1:8000/login>. Si estás trabajando en archivos frontend y 
 
 ## Iniciar con Docker (recomendado para colaborar)
 
-El entorno Docker de desarrollo usa PHP-FPM, Nginx, MySQL 8.4 y Vite. Funciona con Docker Engine en Ubuntu/WSL 2 o Docker Desktop con integración WSL 2. Docker publica el sitio solo en `127.0.0.1:8010`, MySQL solo en `127.0.0.1:3308`, y Vite en `127.0.0.1:5173`; estos puertos evitan chocar con el servidor local 8000 y MySQL local 3307. Las credenciales escritas en `compose.yaml` son ficticias y exclusivas de la base de desarrollo local. No las uses en AWS.
+El entorno Docker de desarrollo usa PHP-FPM, Nginx y MySQL 8.4; Vite con recarga en caliente está disponible de forma opcional. Funciona con Docker Engine en Ubuntu/WSL 2 o Docker Desktop con integración WSL 2. Docker publica el sitio solo en `127.0.0.1:8010`, MySQL solo en `127.0.0.1:3308`, y Vite opcional en `127.0.0.1:5173`; estos puertos evitan chocar con el servidor local 8000 y MySQL local 3307. Las credenciales escritas en `compose.yaml` son ficticias y exclusivas de la base de desarrollo local. No las uses en AWS.
 
 Requisitos: Docker Engine y el plugin Compose (`docker compose version`), o Docker Desktop con backend WSL 2. Conserva el archivo `farmacia-app/.env` local, que no se sube a Git. En una copia nueva, créalo desde el ejemplo antes de iniciar:
 
@@ -79,11 +90,15 @@ No vuelvas a generar la clave en un entorno con datos existentes, porque invalid
 docker compose exec app php artisan migrate
 ```
 
-Vite queda activo con recarga de frontend. Si cambian `composer.json` o `composer.lock`, actualiza el volumen de dependencias con `docker compose exec app composer install`; si cambian `package.json` o `package-lock.json`, reinicia Vite para que ejecute `npm ci`:
+Para activar la recarga de frontend, inicia el servicio opcional de Vite:
 
 ```bash
-docker compose restart vite
+docker compose --profile frontend up -d vite
 ```
+
+En carpetas de Windows montadas en WSL, Vite puede responder lentamente. Para detenerlo y volver a usar los archivos compilados, ejecuta `docker compose stop vite`. Si cambian `composer.json` o `composer.lock`, actualiza dependencias con `docker compose exec app composer install`. Tras compilar frontend con `npm run build`, copia los archivos a su volumen Docker con `docker compose cp ./public/build/. app:/var/www/html/public/build/`.
+
+Si Vite se detuvo de forma abrupta y Laravel sigue intentando acceder al puerto 5173, comprueba que el servicio Vite esté detenido y retira el archivo temporal `public/hot`; Laravel volverá a usar los archivos compilados.
 
 Para detener los contenedores sin borrar la base local:
 

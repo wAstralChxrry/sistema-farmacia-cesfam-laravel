@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <a href="{{ route('dashboard') }}" class="text-sm font-medium text-[#0F6CBD] hover:underline">← Volver al Dashboard</a>
+                <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 text-sm font-medium text-[#0F6CBD] hover:underline"><x-arrow-icon direction="left" /> Volver al Dashboard</a>
                 <h1 class="mt-3 text-2xl font-bold tracking-tight">Usuarios</h1>
                 <p class="mt-1 text-sm text-[#64748B]">Cuentas activas e inactivas · {{ $activeCount }} activas · {{ $inactiveCount }} inactivas</p>
             </div>

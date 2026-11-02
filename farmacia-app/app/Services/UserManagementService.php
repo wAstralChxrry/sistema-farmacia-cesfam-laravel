@@ -36,13 +36,17 @@ class UserManagementService
 
         return DB::transaction(function () use ($user, $data): array {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
-            $changedFields = array_keys(array_diff_assoc($data, $lockedUser->only(array_keys($data))));
+            $changedFields = array_keys(array_filter(
+                $data,
+                fn ($value, string $field): bool => $value !== ($field === 'role' ? $lockedUser->role->value : $lockedUser->getRawOriginal($field)),
+                ARRAY_FILTER_USE_BOTH,
+            ));
 
             if (
                 $lockedUser->is_active
                 && $lockedUser->role === UserRole::Administrador
                 && ($data['role'] ?? UserRole::Administrador) !== UserRole::Administrador->value
-                && User::query()->where('role', UserRole::Administrador->value)->where('is_active', true)->lockForUpdate()->count() <= 1
+                && User::query()->whereHas('roleRecord', fn ($roles) => $roles->where('nombre', UserRole::Administrador->value))->where('is_active', true)->lockForUpdate()->count() <= 1
             ) {
                 throw ValidationException::withMessages(['role' => 'Debe quedar al menos un Administrador activo.']);
             }
@@ -65,7 +69,7 @@ class UserManagementService
 
             if (! $isActive && $lockedUser->role === UserRole::Administrador && $lockedUser->is_active) {
                 $activeAdministrators = User::query()
-                    ->where('role', UserRole::Administrador->value)
+                    ->whereHas('roleRecord', fn ($roles) => $roles->where('nombre', UserRole::Administrador->value))
                     ->where('is_active', true)
                     ->lockForUpdate()
                     ->count();

@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <a href="{{ route('users.index') }}" class="text-sm font-medium text-[#0F6CBD] hover:underline">← Volver a Usuarios</a>
+        <a href="{{ route('users.index') }}" class="inline-flex items-center gap-1 text-sm font-medium text-[#0F6CBD] hover:underline"><x-arrow-icon direction="left" /> Volver a Usuarios</a>
         <h1 class="mt-3 text-2xl font-bold">Nuevo usuario</h1>
         <p class="mt-1 text-sm text-[#64748B]">Registra una cuenta y asigna el rol que define su acceso.</p>
     </x-slot>

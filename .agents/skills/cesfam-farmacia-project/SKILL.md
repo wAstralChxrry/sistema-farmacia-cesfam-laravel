@@ -18,6 +18,8 @@ Use this skill for the academic Sistema de Farmacia Asistencial CESFAM, a Larave
 
 ## Domain and safety constraints
 
+Do not use emoji in the system interface. Use consistent SVG vectors or suitable image icons, including in status messages and navigation.
+
 Preserve the documented role permissions and separation of duties, controlled-medicine authorization by a Químico Farmacéutico, append-only controlled-drug records, batch-level inventory and FEFO, patient quotas, third-party handoff evidence, and auditability. Validate critical rules in backend/domain services and enforce authorization server-side; the UI alone is not a control. Use transactions and concurrency-safe updates for stock and dispensing when the approved design requires them.
 
 Treat patient and clinical information as fictitious simulation data. Never expose secrets, credentials, API keys, tokens, or environment values. Do not delete or rewrite reports, diagrams, or prototype assets. Do not deploy, incur AWS costs, or perform destructive cloud operations without explicit authorization. Do not install dependencies or change runtime/service versions without checking compatibility and explaining the need. Label proposals beyond HU-01–HU-12 as new scope.

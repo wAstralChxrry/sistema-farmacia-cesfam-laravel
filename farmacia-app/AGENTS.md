@@ -149,6 +149,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## CESFAM workspace setup
 
+- Do not use emoji in the system interface; use consistent SVG vectors or suitable image icons instead.
+
 - The Laravel application root is `farmacia-app/`. The approved reports and local skills are in the parent `Eva 3` workspace.
 - Use the project-local PHP runtime via `..\.tools\php.cmd` and Composer via `..\.tools\composer.cmd` from this directory. Do not install PHP, Composer packages, Node packages, browser binaries, or skills globally. Composer caches are inside `Eva 3/.tools/`.
 - JavaScript dependencies belong in this application's `node_modules`; never use `npm install -g`. The Playwright browser cache is kept under the workspace's `.playwright/browsers`.

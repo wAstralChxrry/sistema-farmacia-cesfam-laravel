@@ -64,13 +64,15 @@ See the full role matrix in the PDF pages 42–43. Key restrictions: Administrat
 
 Authentication design (pp. 41–45): RUT and password over HTTPS with CSRF; generic login errors; password minimum 12 characters hashed with bcrypt or Argon2; temporary lockout for exactly 15 minutes after 5 failed attempts; login throttle; idle session expiry at 15 minutes (warning at 14), regenerate session ID on login; `HttpOnly`, `Secure`, `SameSite` cookies; preserve deactivated-user history. Validate in backend/Form Requests, escape Blade output, require CSRF for mutations, keep secrets out of Git, and use `composer audit`. Functional verification and acceptance of the current implementation remain pending.
 
-## Current implementation snapshot (2026-10-19)
+## Implementation snapshots
+
+Architecture update 2026-11-02: HU-01 now has `roles`, `permisos`, `rol_permiso`, `users.role_id`, `failed_attempts` and `locked_until`. Permissions for the currently available dashboard, user management and controlled-ledger placeholder are enforced; add future-module permissions with their stories. Existing users and audit events were preserved through migration, after backup and restoration checks. Laravel table names `users` and `audit_events` differ from `usuarios` and `auditoria_log` in the MER; audit coverage for future modules remains pending. User-directory and audit-history queries reside in `UserDirectoryService`; Blade receives prepared user/navigation data. Vite, Tailwind and Alpine are implementation tooling, not technologies marked defined in the report.
 
 This status describes code in `farmacia-app/`, not the report prototype. HU-01 is **implemented in code, pending functional and acceptance verification**. It provides RUT/password login, role-specific navigation, user administration, account activation/deactivation history, audit events, and access denial for inactive accounts. The report specifies a 15-minute lockout after five failures and 15-minute idle session expiry with warning at minute 14; verify both controls functionally.
 
 `/controlados` currently serves only as a protected placeholder/access-control screen. It does not implement the append-only controlled-drug ledger or HU-08. HU-02–HU-12 are pending. The next planned work is HU-02 (products, categories, and locations), then HU-03 (batch inventory and FEFO), following Sprint 2. See `farmacia-app/README.md` for local startup and first-admin bootstrap instructions.
 
-Recorded checks: Pint, `npm run build`, route listing, view cache, migration status, and HTTP 200 from `/login` passed. PHPUnit, Dusk/browser acceptance, ZAP and k6 were not run; the recorded checks do not certify HU-01 acceptance.
+Update 2026-11-02: fourteen HU-01 Feature tests passed (97 assertions) in isolated SQLite and MySQL, including role/permission denial, exact lockout timing with simulated time, account management and migration/reversal preserving users and audit events. Three JavaScript tests cover warning, renewal and expiry with simulated time. Chromium verified login and the user list after the migration; earlier it checked desktop/tablet/mobile navigation and session warning using simulated time. Real elapsed idle timing, client acceptance, ZAP and k6 remain pending; these checks do not certify HU-01 acceptance.
 
 ## Technology matrix: defined decisions vs. proposals
 
@@ -115,3 +117,7 @@ The tools matrix (p. 50 in the supplied screenshot) separates automated checks f
 CP coverage remains: role denial/login lock/menu (CP-01–03), remesa/order/alerts (04–06), dispensing/separation/third party/crash cart/unit dose (07–10), dashboard/reports/load (11–13), responsive/usability/browser compatibility (14–15), receipt API errors and CSRF (16–17), ZAP (18), products (19), and FEFO/expiry/transfer (20). Verify actual case details against the PDF when working on a case; the mapping here is navigation, not replacement for the source.
 
 The report states on page 52 that no application code existed at the design stage. Prototype-only results are CP-01 (403 simulated; server-side audit still needed in code), CP-02, CP-03, CP-08, and CP-14 approved on the prototype; CP-13 load test pending. These are not proof of working Laravel behavior. For each task, record actual code evidence and commands run; mark prototype-only evidence as such and never call a PDF assertion “implemented” or “tested”.
+
+Update 2026-11-02: Eighteen Feature tests (124 assertions) passed on isolated SQLite; fourteen also passed previously on isolated MySQL. Five JavaScript tests passed with simulated time, including wheel activity and cross-tab synchronization. Client acceptance remains pending.
+
+Final verification 2026-11-02: Chromium with an isolated database and real elapsed time displayed the warning at 840.1 seconds, redirected at 900.3 seconds, and rejected subsequent protected access. The user accepted the interface; complete functional acceptance remains pending. A denied controlled-ledger access was also seen in the user history in a browser. User forms now format RUT while typing and validate phone and password confirmation; the server remains authoritative.
