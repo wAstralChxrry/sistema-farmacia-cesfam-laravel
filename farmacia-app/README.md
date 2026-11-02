@@ -67,13 +67,17 @@ docker compose up -d --build
 docker compose ps
 ```
 
-La primera construcción descarga imágenes e instala dependencias; puede tardar varios minutos. Una vez que MySQL esté saludable, prepara el esquema y abre <http://localhost:8010/login>:
+La primera construcción descarga imágenes e instala dependencias; puede tardar varios minutos. Si `APP_KEY` está vacío en `.env`, genéralo una sola vez cuando MySQL esté saludable:
+
+```bash
+docker compose exec app php artisan key:generate
+```
+
+No vuelvas a generar la clave en un entorno con datos existentes, porque invalida datos cifrados y sesiones. Luego prepara el esquema y abre <http://localhost:8010/login>:
 
 ```bash
 docker compose exec app php artisan migrate
 ```
-
-Si `APP_KEY` está vacío en `.env`, genéralo una sola vez con `docker compose exec app php artisan key:generate`. No vuelvas a generarlo en un entorno con datos existentes, porque invalida datos cifrados y sesiones.
 
 Vite queda activo con recarga de frontend. Si cambian `composer.json` o `composer.lock`, actualiza el volumen de dependencias con `docker compose exec app composer install`; si cambian `package.json` o `package-lock.json`, reinicia Vite para que ejecute `npm ci`:
 
