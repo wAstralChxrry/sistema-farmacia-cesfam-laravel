@@ -203,4 +203,25 @@ class Hu02CatalogoTest extends TestCase
         $seller = User::factory()->create(['role' => UserRole::Vendedor]);
         $this->actingAs($seller)->post($url, ['cantidad_anterior' => 9, 'cantidad' => 1, 'motivo' => 'No autorizado'])->assertForbidden();
     }
+
+    public function test_no_permite_corregir_controlados_ni_cambiar_su_clasificacion_con_lotes(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $this->actingAs($admin)->post('/categorias', ['nombre' => 'Categoría ficticia']);
+        $category = DB::table('categorias')->where('nombre', 'Categoría ficticia')->value('id');
+        $productData = ['nombre' => 'Producto controlado ficticio', 'categoria_id' => $category, 'codigo_barras' => '555', 'stock_minimo' => 0, 'controlado' => 1];
+        $this->post('/productos', $productData);
+        $product = DB::table('productos')->where('codigo_barras', '555')->value('id');
+        $this->post('/establecimientos', ['codigo' => 'C-1', 'nombre' => 'Centro ficticio']);
+        $site = DB::table('establecimientos')->where('codigo', 'C-1')->value('id');
+        $this->post('/existencias', ['producto_id' => $product, 'establecimiento_id' => $site, 'numero_lote' => 'L-1', 'fecha_vencimiento' => '2030-01-01', 'ubicacion' => 'BODEGA', 'cantidad' => 10]);
+        $lot = DB::table('lotes')->where('producto_id', $product)->value('id');
+        $url = "/existencias/{$lot}/{$site}/BODEGA/corregir";
+        $this->get($url)->assertOk()->assertSee('requiere el flujo de autorización')->assertDontSee('Guardar corrección');
+        $this->post($url, ['cantidad_anterior' => 10, 'cantidad' => 1, 'motivo' => 'Prueba'])->assertSessionHasErrors('cantidad');
+        $this->put("/productos/{$product}", [...$productData, 'controlado' => 0])->assertSessionHasErrors('controlado');
+        $this->assertDatabaseHas('productos', ['id' => $product, 'controlado' => true]);
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lot, 'cantidad' => 10]);
+        $this->assertDatabaseCount('movimientos_stock', 1);
+    }
 }

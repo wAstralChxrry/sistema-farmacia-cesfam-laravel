@@ -82,7 +82,7 @@ class ExistenciaController extends Controller
             ->join('productos', 'productos.id', '=', 'lotes.producto_id')
             ->join('establecimientos', 'establecimientos.id', '=', 'existencias.establecimiento_id')
             ->where('existencias.lote_id', $lote)->where('existencias.establecimiento_id', $establecimiento)->where('existencias.ubicacion', $ubicacion)
-            ->select('existencias.*', 'productos.nombre as producto', 'lotes.numero_lote', 'establecimientos.nombre as establecimiento')->first();
+            ->select('existencias.*', 'productos.nombre as producto', 'productos.controlado', 'lotes.numero_lote', 'establecimientos.nombre as establecimiento')->first();
         abort_unless($stock, 404);
 
         $history = DB::table('movimientos_stock')
@@ -113,6 +113,13 @@ class ExistenciaController extends Controller
         ], ['cantidad_anterior' => 'cantidad anterior']);
 
         DB::transaction(function () use ($data, $request, $lote, $establecimiento, $ubicacion): void {
+            $productId = DB::table('lotes')->where('id', $lote)->value('producto_id');
+            abort_if($productId === null, 404);
+            $product = DB::table('productos')->where('id', $productId)->lockForUpdate()->first();
+            abort_unless($product, 404);
+            if ($product->controlado) {
+                throw ValidationException::withMessages(['cantidad' => 'La corrección de medicamentos controlados requiere el flujo de autorización, que aún no está disponible.']);
+            }
             $key = ['lote_id' => $lote, 'establecimiento_id' => $establecimiento, 'ubicacion' => $ubicacion];
             $stock = DB::table('existencias')->where($key)->lockForUpdate()->first();
             abort_unless($stock, 404);

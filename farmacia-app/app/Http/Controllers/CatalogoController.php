@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CatalogoController extends Controller
@@ -65,6 +66,11 @@ class CatalogoController extends Controller
             if ($id === null) {
                 $productId = DB::table('productos')->insertGetId([...$data, 'created_at' => now(), 'updated_at' => now()]);
             } else {
+                $existing = DB::table('productos')->where('id', $id)->lockForUpdate()->first();
+                abort_unless($existing, 404);
+                if ((bool) $existing->controlado !== $data['controlado'] && DB::table('lotes')->where('producto_id', $id)->exists()) {
+                    throw ValidationException::withMessages(['controlado' => 'No se puede cambiar la clasificación de un producto con lotes registrados.']);
+                }
                 DB::table('productos')->where('id', $id)->update([...$data, 'updated_at' => now()]);
                 $productId = $id;
             }
