@@ -56,3 +56,29 @@ document.querySelectorAll('[data-phone-input]').forEach((input) => {
     input.addEventListener('input', validate);
     input.addEventListener('blur', validate);
 });
+
+document.querySelectorAll('[data-stock-minimo]').forEach((input) => {
+    const error = document.getElementById('stock-minimo-error');
+    const validate = () => {
+        let message = '';
+        if (input.value && !/^(0|[1-9][0-9]*)$/.test(input.value)) {
+            message = 'Ingresa un número entero sin ceros al inicio, por ejemplo 1 en lugar de 01.';
+        } else if (input.value && Number(input.value) > 4294967295) {
+            message = 'El stock mínimo no puede superar 4294967295.';
+        }
+        input.setCustomValidity(message);
+        input.setAttribute('aria-invalid', message ? 'true' : 'false');
+        error.textContent = message;
+        error.hidden = !message;
+    };
+    input.addEventListener('input', validate);
+    validate();
+});
+
+document.querySelectorAll('[data-barcode-input]').forEach((input) => {
+    input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        input.form.querySelector('[name="categoria_id"]')?.focus();
+    });
+});

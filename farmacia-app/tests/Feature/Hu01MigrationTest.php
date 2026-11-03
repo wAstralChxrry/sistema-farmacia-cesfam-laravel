@@ -14,7 +14,8 @@ class Hu01MigrationTest extends TestCase
 
     public function test_migration_preserves_existing_user_audit_and_temporary_lock(): void
     {
-        $this->artisan('migrate:rollback', ['--step' => 2, '--force' => true])->assertExitCode(0);
+        $steps = DB::table('migrations')->where('migration', '>=', '2026_11_02_011823_align_hu01_roles_permissions_and_lockout')->count();
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertExitCode(0);
         $id = DB::table('users')->insertGetId([
             'rut' => '11111111-1', 'name' => 'Usuario ficticio', 'phone' => '900000000',
             'role' => 'administrador', 'is_active' => true, 'email' => 'temporal@example.test', 'password' => bcrypt('ClaveFicticia123'),
@@ -36,7 +37,7 @@ class Hu01MigrationTest extends TestCase
         $this->assertNotNull($user->locked_until);
         $this->assertDatabaseHas('audit_events', ['actor_user_id' => $id, 'event_key' => 'test.legacy']);
 
-        $this->artisan('migrate:rollback', ['--step' => 2, '--force' => true])->assertExitCode(0);
+        $this->artisan('migrate:rollback', ['--step' => $steps, '--force' => true])->assertExitCode(0);
         $this->assertDatabaseHas('users', ['id' => $id, 'role' => 'administrador']);
         $this->assertDatabaseHas('audit_events', ['actor_user_id' => $id, 'event_key' => 'test.legacy']);
     }

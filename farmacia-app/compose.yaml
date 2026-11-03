@@ -37,6 +37,8 @@ services:
 
   db:
     image: mysql:8.4
+    # Permite instalar en desarrollo los disparadores del libro de controlados.
+    command: ['--log-bin-trust-function-creators=1']
     environment:
       MYSQL_DATABASE: cesfam_farmacia
       MYSQL_USER: cesfam_app
