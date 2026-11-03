@@ -171,4 +171,36 @@ class Hu02CatalogoTest extends TestCase
             return $category !== null && (int) $category->bodega === 12 && (int) $category->vitrina === 3;
         });
     }
+
+    public function test_corregir_stock_registra_motivo_movimiento_y_rechaza_valores_desactualizados(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $this->actingAs($admin)->post('/categorias', ['nombre' => 'Categoría ficticia']);
+        $category = DB::table('categorias')->where('nombre', 'Categoría ficticia')->value('id');
+        $this->post('/productos', ['nombre' => 'Producto ficticio', 'categoria_id' => $category, 'codigo_barras' => '123', 'stock_minimo' => 0]);
+        $product = DB::table('productos')->where('codigo_barras', '123')->value('id');
+        $this->post('/establecimientos', ['codigo' => 'CES-1', 'nombre' => 'Centro ficticio']);
+        $site = DB::table('establecimientos')->where('codigo', 'CES-1')->value('id');
+        $this->post('/existencias', ['producto_id' => $product, 'establecimiento_id' => $site, 'numero_lote' => 'L-1', 'fecha_vencimiento' => '2030-01-01', 'ubicacion' => 'BODEGA', 'cantidad' => 10]);
+        $lot = DB::table('lotes')->where('producto_id', $product)->value('id');
+        $url = "/existencias/{$lot}/{$site}/BODEGA/corregir";
+        $this->get($url)->assertOk()->assertSee('Cantidad actual:');
+        $this->post($url, ['cantidad_anterior' => 10, 'cantidad' => 7, 'motivo' => 'Error de digitación'])->assertRedirect('/existencias');
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'BODEGA', 'cantidad' => 7]);
+        $movement = DB::table('movimientos_stock')->where('tipo', 'correccion_salida')->first();
+        $this->assertNotNull($movement);
+        $this->assertSame(3, (int) $movement->cantidad);
+        $audit = DB::table('audit_events')->where('event_key', 'stock.corrected')->where('entidad_id', $movement->id)->first();
+        $this->assertSame('Error de digitación', json_decode($audit->details, true)['motivo']);
+        $this->get($url)->assertOk()->assertSee('Error de digitación')->assertSee('Corrección: disminución');
+        $this->post($url, ['cantidad_anterior' => 10, 'cantidad' => 5, 'motivo' => 'Formulario antiguo'])->assertSessionHasErrors('cantidad');
+        $this->post($url, ['cantidad_anterior' => 7, 'cantidad' => 8, 'motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->post($url, ['cantidad_anterior' => 7, 'cantidad' => '01', 'motivo' => 'Inválido'])->assertSessionHasErrors('cantidad');
+        $this->assertDatabaseCount('movimientos_stock', 2);
+        $this->post($url, ['cantidad_anterior' => 7, 'cantidad' => 9, 'motivo' => 'Segunda corrección'])->assertRedirect('/existencias');
+        $this->assertDatabaseHas('movimientos_stock', ['tipo' => 'correccion_entrada', 'cantidad' => 2]);
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'BODEGA', 'cantidad' => 9]);
+        $seller = User::factory()->create(['role' => UserRole::Vendedor]);
+        $this->actingAs($seller)->post($url, ['cantidad_anterior' => 9, 'cantidad' => 1, 'motivo' => 'No autorizado'])->assertForbidden();
+    }
 }

@@ -31,6 +31,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/existencias', [ExistenciaController::class, 'index'])->name('existencias.index');
         Route::post('/establecimientos', [ExistenciaController::class, 'site'])->name('establecimientos.store');
         Route::post('/existencias', [ExistenciaController::class, 'store'])->name('existencias.store');
+        Route::get('/existencias/{lote}/{establecimiento}/{ubicacion}/corregir', [ExistenciaController::class, 'edit'])->whereNumber(['lote', 'establecimiento'])->whereIn('ubicacion', ['BODEGA', 'VITRINA'])->name('existencias.edit');
+        Route::post('/existencias/{lote}/{establecimiento}/{ubicacion}/corregir', [ExistenciaController::class, 'correct'])->whereNumber(['lote', 'establecimiento'])->whereIn('ubicacion', ['BODEGA', 'VITRINA'])->name('existencias.correct');
     });
 
     Route::get('/controlados', fn () => view('modules.not-ready', ['moduleName' => 'Libro de controlados']))
