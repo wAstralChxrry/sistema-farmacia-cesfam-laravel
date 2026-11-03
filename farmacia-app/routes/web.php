@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +15,22 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);
         Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])->name('users.status');
+    });
+
+    Route::middleware(['role:administrador', 'permission:productos.gestionar'])->group(function (): void {
+        Route::get('/productos', [CatalogoController::class, 'index'])->name('productos.index');
+        Route::get('/productos/nuevo', [CatalogoController::class, 'create'])->name('productos.create');
+        Route::post('/productos', [CatalogoController::class, 'save'])->name('productos.store');
+        Route::get('/productos/{id}/editar', [CatalogoController::class, 'edit'])->whereNumber('id')->name('productos.edit');
+        Route::put('/productos/{id}', [CatalogoController::class, 'save'])->whereNumber('id')->name('productos.update');
+        Route::post('/categorias', [CatalogoController::class, 'category'])->name('categorias.store');
+        Route::put('/categorias/{id}', [CatalogoController::class, 'updateCategory'])->whereNumber('id')->name('categorias.update');
+        Route::get('/categorias/{id}/eliminar', [CatalogoController::class, 'confirmCategoryDeletion'])->whereNumber('id')->name('categorias.delete.confirm');
+        Route::post('/categorias/{id}/eliminar/confirmar', [CatalogoController::class, 'reviewCategoryDeletion'])->whereNumber('id')->name('categorias.delete.review');
+        Route::delete('/categorias/{id}', [CatalogoController::class, 'deleteCategory'])->whereNumber('id')->name('categorias.destroy');
+        Route::get('/existencias', [ExistenciaController::class, 'index'])->name('existencias.index');
+        Route::post('/establecimientos', [ExistenciaController::class, 'site'])->name('establecimientos.store');
+        Route::post('/existencias', [ExistenciaController::class, 'store'])->name('existencias.store');
     });
 
     Route::get('/controlados', fn () => view('modules.not-ready', ['moduleName' => 'Libro de controlados']))

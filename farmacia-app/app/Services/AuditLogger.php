@@ -11,7 +11,7 @@ class AuditLogger
     /**
      * @param  array<string, mixed>  $details
      */
-    public function record(string $eventKey, ?User $subject = null, array $details = [], ?User $actor = null): void
+    public function record(string $eventKey, ?User $subject = null, array $details = [], ?User $actor = null, ?string $entity = null, ?int $entityId = null): void
     {
         $request = request();
         $authenticatedUser = Auth::user();
@@ -24,6 +24,8 @@ class AuditLogger
             'path' => $request->path(),
             'ip_address' => $request->ip(),
             'details' => $details,
+            'entidad' => $entity ?? ($subject !== null ? 'usuarios' : null),
+            'entidad_id' => $entityId ?? $subject?->getKey(),
         ]);
     }
 }

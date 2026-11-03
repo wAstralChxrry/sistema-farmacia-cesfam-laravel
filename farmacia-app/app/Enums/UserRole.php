@@ -27,7 +27,7 @@ enum UserRole: string
         $modules = [
             'administrador' => [
                 ['key' => 'users', 'label' => 'Usuarios', 'active' => true],
-                ['key' => 'products', 'label' => 'Productos', 'active' => false],
+                ['key' => 'products', 'label' => 'Productos', 'active' => true],
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => false],
                 ['key' => 'orders', 'label' => 'Pedidos', 'active' => false],
                 ['key' => 'alerts', 'label' => 'Alertas', 'active' => false],
