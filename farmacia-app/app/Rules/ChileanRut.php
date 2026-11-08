@@ -36,6 +36,7 @@ class ChileanRut implements ValidationRule
         return $checkDigit === self::checkDigit($body);
     }
 
+    /** Calcula el dígito verificador con el algoritmo módulo 11. */
     public static function checkDigit(string $body): string
     {
         $sum = 0;

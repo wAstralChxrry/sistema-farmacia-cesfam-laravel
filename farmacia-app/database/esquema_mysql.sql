@@ -590,10 +590,12 @@ CREATE TABLE `users` (
 
 -- Configuración mínima de roles y permisos del sistema; no incluye cuentas de usuario.
 INSERT INTO roles (nombre) VALUES ('administrador'), ('vendedor'), ('tecnico_farmacia'), ('quimico_farmaceutico');
-INSERT INTO permisos (clave) VALUES ('dashboard.acceder'), ('usuarios.gestionar'), ('controlados.consultar'), ('productos.gestionar');
+INSERT INTO permisos (clave) VALUES ('dashboard.acceder'), ('usuarios.gestionar'), ('controlados.consultar'), ('productos.gestionar'), ('inventario.consultar'), ('inventario.traspasar');
 INSERT INTO rol_permiso (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.clave = 'dashboard.acceder';
 INSERT INTO rol_permiso (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.clave IN ('usuarios.gestionar', 'productos.gestionar', 'controlados.consultar') WHERE r.nombre = 'administrador';
 INSERT INTO rol_permiso (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.clave = 'controlados.consultar' WHERE r.nombre = 'quimico_farmaceutico';
+INSERT INTO rol_permiso (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.clave = 'inventario.consultar' WHERE r.nombre IN ('administrador', 'tecnico_farmacia', 'quimico_farmaceutico');
+INSERT INTO rol_permiso (rol_id, permiso_id) SELECT r.id, p.id FROM roles r JOIN permisos p ON p.clave = 'inventario.traspasar' WHERE r.nombre IN ('administrador', 'tecnico_farmacia');
 
 -- Migraciones que ya están representadas por esta estructura.
 INSERT INTO migrations (migration, batch) VALUES
@@ -611,4 +613,5 @@ INSERT INTO migrations (migration, batch) VALUES
 ('2026_11_02_213820_add_vencimiento_index_to_lotes_table',8),
 ('2026_11_02_214000_create_pacientes_programas_cuotas_recetas_tables',8),
 ('2026_11_02_220100_create_dispensacion_y_libro_controlados_tables',8),
-('2026_11_02_220200_create_abastecimiento_mer_tables',8);
+('2026_11_02_220200_create_abastecimiento_mer_tables',8),
+('2026_11_08_000001_add_inventario_permissions',9);

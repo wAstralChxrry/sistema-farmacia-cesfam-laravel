@@ -28,7 +28,7 @@ enum UserRole: string
             'administrador' => [
                 ['key' => 'users', 'label' => 'Usuarios', 'active' => true],
                 ['key' => 'products', 'label' => 'Productos', 'active' => true],
-                ['key' => 'inventory', 'label' => 'Inventario', 'active' => false],
+                ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'orders', 'label' => 'Pedidos', 'active' => false],
                 ['key' => 'alerts', 'label' => 'Alertas', 'active' => false],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
@@ -39,14 +39,14 @@ enum UserRole: string
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
             ],
             'tecnico_farmacia' => [
-                ['key' => 'inventory', 'label' => 'Inventario', 'active' => false],
+                ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'shipments', 'label' => 'Recepción de remesas', 'active' => false],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
                 ['key' => 'third-party', 'label' => 'Entrega a terceros', 'active' => false],
                 ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => false],
             ],
             'quimico_farmaceutico' => [
-                ['key' => 'inventory', 'label' => 'Inventario', 'active' => false],
+                ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
