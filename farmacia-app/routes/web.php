@@ -3,6 +3,7 @@
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
+use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,9 @@ Route::redirect('/', '/login')->name('home');
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
+
+    Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
+    Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');
 
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);

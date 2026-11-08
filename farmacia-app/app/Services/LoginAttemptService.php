@@ -9,7 +9,11 @@ use Illuminate\Support\Timebox;
 
 class LoginAttemptService
 {
-    /** @return array{status: string, user: ?User} */
+    /**
+     * Comprueba la clave y actualiza el bloqueo de la cuenta sin perder intentos simultáneos.
+     *
+     * @return array{status: string, user: ?User}
+     */
     public function attempt(string $rut, #[\SensitiveParameter] string $password): array
     {
         return (new Timebox)->call(function (Timebox $timebox) use ($rut, $password): array {

@@ -19,7 +19,7 @@ if (warning) {
     channel?.addEventListener('message', (event) => {
         if (event.data?.type === 'renewed' && Number.isFinite(event.data.at)) renewed(event.data.at);
     });
-    // Loading an authenticated page also refreshes the server session.
+    // Abrir una página autenticada también renueva la sesión del servidor.
     channel?.postMessage({ type: 'renewed', at: lastActivity });
 
     const renew = async () => {

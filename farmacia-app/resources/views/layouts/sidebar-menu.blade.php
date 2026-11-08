@@ -23,6 +23,7 @@
             $moduleRoute = match ($module['key']) {
                 'users' => 'users.index',
                 'products' => 'productos.index',
+                'inventory' => 'inventario.index',
                 'controlled-ledger' => 'controlled-ledger.index',
                 default => null,
             };

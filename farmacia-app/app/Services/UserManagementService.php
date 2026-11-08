@@ -58,6 +58,7 @@ class UserManagementService
         });
     }
 
+    /** Conserva el historial y evita dejar el sistema sin un administrador activo. */
     public function setActive(User $user, bool $isActive): void
     {
         if (! $isActive && Auth::id() === $user->getKey()) {

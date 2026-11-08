@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Auth;
 class AuditLogger
 {
     /**
+     * Guarda la acción, su responsable y la entidad afectada cuando se conoce.
+     *
      * @param  array<string, mixed>  $details
      */
     public function record(string $eventKey, ?User $subject = null, array $details = [], ?User $actor = null, ?string $entity = null, ?int $entityId = null): void

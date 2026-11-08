@@ -57,7 +57,7 @@ class ExistenciaController extends Controller
             'date_format' => 'Ingresa una fecha válida.',
         ], ['producto_id' => 'producto', 'establecimiento_id' => 'establecimiento', 'numero_lote' => 'número de lote', 'fecha_vencimiento' => 'fecha de vencimiento', 'ubicacion' => 'ubicación']);
         DB::transaction(function () use ($data, $request): void {
-            // Serialize initial registration for the same product across requests.
+            // El bloqueo evita registrar dos veces el mismo lote y ubicación a la vez.
             DB::table('productos')->where('id', $data['producto_id'])->lockForUpdate()->first();
             $lot = DB::table('lotes')->where('producto_id', $data['producto_id'])->where('numero_lote', $data['numero_lote'])->first();
             if ($lot && $lot->fecha_vencimiento !== $data['fecha_vencimiento']) {
