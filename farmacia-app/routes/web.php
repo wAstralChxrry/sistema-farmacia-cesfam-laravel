@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,17 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');
+
+    Route::middleware(['role:administrador', 'permission:pedidos.gestionar'])->group(function (): void {
+        Route::get('/pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
+        Route::get('/pedidos/nuevo', [PedidoController::class, 'create'])->name('pedidos.create');
+        Route::get('/pedidos/configuracion', [PedidoController::class, 'configure'])->name('pedidos.configure');
+        Route::post('/pedidos/configuracion', [PedidoController::class, 'saveConfiguration'])->name('pedidos.configure.save');
+        Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
+        Route::get('/pedidos/{id}', [PedidoController::class, 'show'])->whereNumber('id')->name('pedidos.show');
+        Route::get('/pedidos/{id}/pdf', [PedidoController::class, 'pdf'])->whereNumber('id')->name('pedidos.pdf');
+        Route::post('/pedidos/{id}/estado', [PedidoController::class, 'status'])->whereNumber('id')->name('pedidos.status');
+    });
 
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);

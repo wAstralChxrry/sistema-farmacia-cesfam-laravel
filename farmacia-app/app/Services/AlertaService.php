@@ -15,16 +15,13 @@ class AlertaService
                     return;
                 }
                 $keys = [];
-                $stocks = DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')
-                    ->join('productos', 'productos.id', '=', 'lotes.producto_id')->where('existencias.establecimiento_id', $siteId)
-                    ->select('productos.id', 'productos.stock_minimo')
-                    ->selectRaw('SUM(CASE WHEN lotes.fecha_vencimiento > ? THEN existencias.cantidad ELSE 0 END) as disponible', [today()->addDays(30)->toDateString()])
-                    ->groupBy('productos.id', 'productos.stock_minimo')->get();
+                $stocks = app(StockCriticoService::class)->evaluar((int) $siteId);
                 foreach ($stocks as $stock) {
-                    if ($stock->disponible <= $stock->stock_minimo) {
-                        $key = "stock:$siteId:$stock->id";
+                    if ($stock['critico']) {
+                        $key = "stock:$siteId:{$stock['producto_id']}";
                         $keys[] = $key;
-                        $this->registrar($key, (int) $siteId, (int) $stock->id, null, 'STOCK', "Stock disponible: $stock->disponible; mínimo: $stock->stock_minimo.");
+                        $message = "Stock disponible: {$stock['stock']}; máximo: {$stock['maximo']}; umbral crítico: {$stock['porcentaje']}%; pedido pendiente: {$stock['pendiente']}.";
+                        $this->registrar($key, (int) $siteId, (int) $stock['producto_id'], null, 'STOCK', $message);
                     }
                 }
                 $lots = DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')
@@ -41,6 +38,12 @@ class AlertaService
                 $ended = DB::table('alerta_condiciones')->where('establecimiento_id', $siteId)->where('vigente', true)
                     ->when($keys !== [], fn ($query) => $query->whereNotIn('clave', $keys))->get();
                 foreach ($ended as $condition) {
+                    if (str_starts_with($condition->clave, 'stock:')) {
+                        $productId = (int) substr($condition->clave, strrpos($condition->clave, ':') + 1);
+                        if (! in_array($productId, array_map('intval', array_column($stocks, 'producto_id')), true)) {
+                            continue;
+                        }
+                    }
                     DB::table('alertas')->where('id', $condition->alerta_id)->where('estado', 'ACTIVA')->update(['estado' => 'SUPERADA']);
                     DB::table('alerta_condiciones')->where('id', $condition->id)->update(['vigente' => false]);
                 }
