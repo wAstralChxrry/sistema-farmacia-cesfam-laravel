@@ -1,14 +1,18 @@
 <x-app-layout>
-    <x-slot name="header"><h1 class="text-xl font-semibold">Recepción de remesas</h1></x-slot>
-    <div class="mx-auto max-w-7xl space-y-5 p-6">
-        <div class="flex items-center justify-between"><p>Historial de remesas recibidas.</p><a class="rounded-lg bg-[#0F6CBD] px-4 py-2 text-white" href="{{ route('remesas.create') }}">Nueva recepción</a></div>
-        @if (session('status')) <p role="status" class="rounded bg-green-50 p-3 text-green-800">{{ session('status') }}</p> @endif
-        <div class="overflow-x-auto rounded-lg bg-white p-4 shadow-sm">
-            <table class="w-full text-left text-sm"><thead><tr><th>Guía</th><th>Fecha</th><th>Establecimiento</th><th>Responsable</th><th>Estado</th><th></th></tr></thead><tbody>
+    <x-slot name="header"><h1 class="text-xl font-semibold text-[#0F172A]">Recepción de remesas</h1></x-slot>
+    <div class="mx-auto max-w-5xl space-y-5 px-1 py-2 sm:px-4">
+        <div class="flex flex-wrap items-center justify-between gap-4"><p class="text-sm text-[#475569]">Consulta las remesas recibidas o registra una nueva entrega.</p><a class="rounded-lg bg-[#0F6CBD] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0B5595]" href="{{ route('remesas.create') }}">Nueva recepción</a></div>
+        <div class="space-y-3" aria-label="Historial de remesas">
             @forelse ($remesas as $remesa)
-                <tr class="border-t"><td class="py-3">{{ $remesa->guia_despacho }}</td><td>{{ $remesa->fecha_recepcion }}</td><td>{{ $remesa->establecimiento }}</td><td>{{ $remesa->usuario }}</td><td>{{ $remesa->estado }}</td><td><a class="text-[#0F6CBD] underline" href="{{ route('remesas.show', $remesa->id) }}">Ver detalle</a></td></tr>
-            @empty <tr><td colspan="6" class="py-4">No hay remesas registradas.</td></tr> @endforelse
-            </tbody></table><div class="mt-4">{{ $remesas->links() }}</div>
+                <article class="rounded-xl border border-[#CBD5E1] bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-2"><div><h2 class="font-semibold text-[#0F172A]">Guía {{ $remesa->guia_despacho }}</h2><p class="mt-1 text-sm text-[#64748B]">Recibida el {{ \Carbon\Carbon::parse($remesa->fecha_recepcion)->format('d-m-Y') }}</p></div><span class="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-800">{{ ucfirst(mb_strtolower($remesa->estado)) }}</span></div>
+                    <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2"><div><dt class="text-[#64748B]">Establecimiento</dt><dd class="font-medium text-[#334155]">{{ $remesa->establecimiento }}</dd></div><div><dt class="text-[#64748B]">Responsable</dt><dd class="font-medium text-[#334155]">{{ $remesa->usuario }}</dd></div></dl>
+                    <a class="mt-4 inline-block text-sm font-semibold text-[#0F6CBD] underline" href="{{ route('remesas.show', $remesa->id) }}">Ver detalle de la guía</a>
+                </article>
+            @empty
+                <div class="rounded-xl border border-[#CBD5E1] bg-white p-6 text-sm text-[#475569]"><p class="font-semibold text-[#0F172A]">Aún no hay remesas registradas.</p><p class="mt-1">Selecciona «Nueva recepción» para agregar la primera.</p></div>
+            @endforelse
         </div>
+        {{ $remesas->links() }}
     </div>
 </x-app-layout>
