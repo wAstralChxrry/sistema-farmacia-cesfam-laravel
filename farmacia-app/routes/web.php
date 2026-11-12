@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\PedidoController;
+use App\Http\Controllers\RemesaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/pedidos/{id}', [PedidoController::class, 'show'])->whereNumber('id')->name('pedidos.show');
         Route::get('/pedidos/{id}/pdf', [PedidoController::class, 'pdf'])->whereNumber('id')->name('pedidos.pdf');
         Route::post('/pedidos/{id}/estado', [PedidoController::class, 'status'])->whereNumber('id')->name('pedidos.status');
+    });
+
+    Route::middleware(['role:tecnico_farmacia', 'permission:remesas.recibir'])->group(function (): void {
+        Route::get('/remesas', [RemesaController::class, 'index'])->name('remesas.index');
+        Route::get('/remesas/nueva', [RemesaController::class, 'create'])->name('remesas.create');
+        Route::post('/remesas', [RemesaController::class, 'store'])->name('remesas.store');
+        Route::get('/remesas/{id}', [RemesaController::class, 'show'])->whereNumber('id')->name('remesas.show');
     });
 
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {

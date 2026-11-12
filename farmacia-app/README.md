@@ -96,7 +96,8 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - Las correcciones de stock de medicamentos controlados están bloqueadas mientras no exista el flujo de autorización de HU-08.
 - Los pedidos usan un máximo por producto y establecimiento y un porcentaje crítico por establecimiento. La propuesta excluye lotes con vencimiento en 30 días o menos y descuenta pedidos emitidos que sigan pendientes. Los lotes comerciales se redondean hacia arriba y pueden superar el máximo; el administrador revisa y confirma las cantidades.
 - Marcar un pedido como recibido o cancelado deja de contarlo como pendiente, pero no modifica el stock ni registra una remesa. La orden PDF usa una plantilla provisional pendiente de validación con el cliente.
-- La dispensación, las remesas y el libro de controlados aún no están implementados en esta rama. FEFO deberá integrarse a la dispensación en HU-07.
+- Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
+- La dispensación y el libro de controlados aún no están implementados. FEFO deberá integrarse a la dispensación en HU-07.
 
 ## Base de datos
 

@@ -26,6 +26,7 @@
                 'inventory' => 'inventario.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
+                'shipments' => 'remesas.index',
                 'controlled-ledger' => 'controlled-ledger.index',
                 default => null,
             };
@@ -33,6 +34,7 @@
             $moduleSelected = $moduleIsActive && match ($module['key']) {
                 'users' => request()->routeIs('users.*'),
                 'orders' => request()->routeIs('pedidos.*'),
+                'shipments' => request()->routeIs('remesas.*'),
                 default => request()->routeIs($moduleRoute),
             };
         @endphp
