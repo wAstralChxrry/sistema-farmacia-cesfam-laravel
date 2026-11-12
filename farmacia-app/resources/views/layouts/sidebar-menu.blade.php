@@ -24,6 +24,7 @@
                 'users' => 'users.index',
                 'products' => 'productos.index',
                 'inventory' => 'inventario.index',
+                'alerts' => 'alertas.index',
                 'controlled-ledger' => 'controlled-ledger.index',
                 default => null,
             };

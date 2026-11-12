@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
@@ -10,6 +11,12 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::middleware('role:administrador')->group(function (): void {
+        Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
+        Route::post('/alertas/revisar', [AlertaController::class, 'revisar'])->name('alertas.revisar');
+        Route::post('/alertas/{id}/resolver', [AlertaController::class, 'resolver'])->whereNumber('id')->name('alertas.resolver');
+        Route::put('/alertas/establecimientos/{id}', [AlertaController::class, 'configurar'])->whereNumber('id')->name('alertas.configurar');
+    });
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
 

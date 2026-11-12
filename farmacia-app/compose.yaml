@@ -35,6 +35,14 @@ services:
     depends_on:
       - app
 
+  scheduler:
+    extends:
+      service: app
+    command: php artisan schedule:work
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: mysql:8.4
     # Permite instalar en desarrollo los disparadores del libro de controlados.
