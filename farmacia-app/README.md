@@ -94,7 +94,8 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - El código de barras es único. El stock pertenece a un lote, un establecimiento y una ubicación: bodega o vitrina.
 - FEFO propone el lote vigente que vence primero. El traspaso valida cantidad y vencimiento y registra movimientos y auditoría en una transacción.
 - Las correcciones de stock de medicamentos controlados están bloqueadas mientras no exista el flujo de autorización de HU-08.
-- La dispensación, las remesas y el libro de controlados aún no están implementados. FEFO deberá integrarse a la dispensación en HU-07.
+- Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
+- La dispensación y el libro de controlados aún no están implementados. FEFO deberá integrarse a la dispensación en HU-07.
 
 ## Base de datos
 

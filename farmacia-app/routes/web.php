@@ -4,6 +4,7 @@ use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\RemesaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');
+
+    Route::middleware(['role:tecnico_farmacia', 'permission:remesas.recibir'])->group(function (): void {
+        Route::get('/remesas', [RemesaController::class, 'index'])->name('remesas.index');
+        Route::get('/remesas/nueva', [RemesaController::class, 'create'])->name('remesas.create');
+        Route::post('/remesas', [RemesaController::class, 'store'])->name('remesas.store');
+        Route::get('/remesas/{id}', [RemesaController::class, 'show'])->whereNumber('id')->name('remesas.show');
+    });
 
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);
