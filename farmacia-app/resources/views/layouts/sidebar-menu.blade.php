@@ -24,6 +24,7 @@
                 'users' => 'users.index',
                 'products' => 'productos.index',
                 'inventory' => 'inventario.index',
+                'dispensing' => 'mostrador.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
                 'shipments' => 'remesas.index',
@@ -34,6 +35,7 @@
             $moduleSelected = $moduleIsActive && match ($module['key']) {
                 'users' => request()->routeIs('users.*'),
                 'orders' => request()->routeIs('pedidos.*'),
+                'dispensing' => request()->routeIs('mostrador.*'),
                 'shipments' => request()->routeIs('remesas.*'),
                 default => request()->routeIs($moduleRoute),
             };

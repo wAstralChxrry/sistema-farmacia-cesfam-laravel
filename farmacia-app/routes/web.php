@@ -5,6 +5,7 @@ use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\MostradorController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\RemesaController;
 use App\Http\Controllers\UserController;
@@ -21,6 +22,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
+
+    Route::middleware(['role:vendedor,tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->group(function (): void {
+        Route::get('/mostrador', [MostradorController::class, 'index'])->name('mostrador.index');
+        Route::post('/mostrador/buscar', [MostradorController::class, 'buscar'])->name('mostrador.buscar');
+        Route::post('/mostrador', [MostradorController::class, 'store'])->name('mostrador.store');
+        Route::post('/mostrador/{id}/comprobante', [MostradorController::class, 'emitir'])->whereNumber('id')->name('mostrador.comprobante');
+        Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
+    });
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');

@@ -40,7 +40,8 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 | HU-04 | Recepción de remesas, diferencias y stock en bodega | Implementación inicial; aceptación funcional pendiente |
 | HU-05 | Propuesta y gestión de pedidos por establecimiento | Implementación inicial; aceptación funcional pendiente |
 | HU-06 | Alertas de stock y vencimiento | Implementación inicial; aceptación funcional pendiente |
-| HU-07 a HU-12 | Dispensación, controlados y demás módulos | Pendientes en esta rama |
+| HU-07 | Mostrador con gratuidad y comprobante simulado | Implementación inicial; revisión funcional pendiente |
+| HU-08 a HU-12 | Controlados y demás módulos | Pendientes en esta rama |
 
 El libro de controlados mostrado en el menú es una pantalla pendiente. Las tablas preparadas no significan que sus funciones ya estén listas.
 

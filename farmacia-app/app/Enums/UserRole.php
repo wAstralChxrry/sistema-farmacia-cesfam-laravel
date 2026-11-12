@@ -36,18 +36,18 @@ enum UserRole: string
                 ['key' => 'audit', 'label' => 'Auditoría', 'active' => false],
             ],
             'vendedor' => [
-                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
+                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
             ],
             'tecnico_farmacia' => [
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'shipments', 'label' => 'Recepción de remesas', 'active' => true],
-                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
+                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
                 ['key' => 'third-party', 'label' => 'Entrega a terceros', 'active' => false],
                 ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => false],
             ],
             'quimico_farmaceutico' => [
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
-                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => false],
+                ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
             ],
