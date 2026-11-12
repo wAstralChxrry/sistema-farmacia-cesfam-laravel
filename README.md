@@ -37,7 +37,8 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 | HU-01 | Usuarios, roles e inicio de sesión | Implementada; aceptación funcional pendiente |
 | HU-02 | Productos, categorías y stock por ubicación | Implementada; aceptación funcional pendiente |
 | HU-03 | Inventario por lote, FEFO y traspasos | Implementada; aceptación funcional pendiente |
-| HU-04 a HU-12 | Remesas, pedidos, dispensación, controlados y demás módulos | Pendientes |
+| HU-05 | Propuesta y gestión de pedidos por establecimiento | Implementación inicial; aceptación funcional pendiente |
+| HU-04, HU-06 a HU-12 | Remesas, dispensación, controlados y demás módulos | Pendientes en esta rama |
 
 El libro de controlados mostrado en el menú es una pantalla pendiente. Las tablas preparadas no significan que sus funciones ya estén listas.
 

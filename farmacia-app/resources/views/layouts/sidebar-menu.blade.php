@@ -24,11 +24,16 @@
                 'users' => 'users.index',
                 'products' => 'productos.index',
                 'inventory' => 'inventario.index',
+                'orders' => 'pedidos.index',
                 'controlled-ledger' => 'controlled-ledger.index',
                 default => null,
             };
             $moduleIsActive = $module['active'] && $moduleRoute !== null;
-            $moduleSelected = $moduleIsActive && ($module['key'] === 'users' ? request()->routeIs('users.*') : request()->routeIs($moduleRoute));
+            $moduleSelected = $moduleIsActive && match ($module['key']) {
+                'users' => request()->routeIs('users.*'),
+                'orders' => request()->routeIs('pedidos.*'),
+                default => request()->routeIs($moduleRoute),
+            };
         @endphp
 
         @if ($moduleIsActive)

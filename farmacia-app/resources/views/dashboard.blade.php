@@ -40,6 +40,7 @@
                         'users' => 'users.index',
                         'products' => 'productos.index',
                         'inventory' => 'inventario.index',
+                        'orders' => 'pedidos.index',
                         'controlled-ledger' => 'controlled-ledger.index',
                         default => null,
                     };

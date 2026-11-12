@@ -29,7 +29,7 @@ enum UserRole: string
                 ['key' => 'users', 'label' => 'Usuarios', 'active' => true],
                 ['key' => 'products', 'label' => 'Productos', 'active' => true],
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
-                ['key' => 'orders', 'label' => 'Pedidos', 'active' => false],
+                ['key' => 'orders', 'label' => 'Pedidos', 'active' => true],
                 ['key' => 'alerts', 'label' => 'Alertas', 'active' => false],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => false],

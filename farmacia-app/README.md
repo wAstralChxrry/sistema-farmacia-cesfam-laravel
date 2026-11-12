@@ -94,11 +94,15 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - El código de barras es único. El stock pertenece a un lote, un establecimiento y una ubicación: bodega o vitrina.
 - FEFO propone el lote vigente que vence primero. El traspaso valida cantidad y vencimiento y registra movimientos y auditoría en una transacción.
 - Las correcciones de stock de medicamentos controlados están bloqueadas mientras no exista el flujo de autorización de HU-08.
-- La dispensación, las remesas y el libro de controlados aún no están implementados. FEFO deberá integrarse a la dispensación en HU-07.
+- Los pedidos usan un máximo por producto y establecimiento y un porcentaje crítico por establecimiento. La propuesta excluye lotes con vencimiento en 30 días o menos y descuenta pedidos emitidos que sigan pendientes. Los lotes comerciales se redondean hacia arriba y pueden superar el máximo; el administrador revisa y confirma las cantidades.
+- Marcar un pedido como recibido o cancelado deja de contarlo como pendiente, pero no modifica el stock ni registra una remesa. La orden PDF usa una plantilla provisional pendiente de validación con el cliente.
+- La dispensación, las remesas y el libro de controlados aún no están implementados en esta rama. FEFO deberá integrarse a la dispensación en HU-07.
 
 ## Base de datos
 
 Las migraciones son la forma habitual de crear o actualizar la estructura. `database/esquema_mysql.sql` reúne el esquema y permisos iniciales **para importar en una base MySQL vacía**; no actualiza una base existente y no incluye usuarios ni datos operacionales.
+
+El archivo SQL precede a HU-05. Después de importarlo en una base vacía, ejecuta las migraciones pendientes para añadir la configuración de pedidos y sus permisos.
 
 El MER del informe usa `usuarios` y `auditoria_log`; el código conserva los nombres Laravel `users` y `audit_events`. También existen diferencias de nombres y longitudes de campos. Los disparadores del libro impiden `UPDATE` y `DELETE`, pero requieren privilegios apropiados y no reemplazan la seguridad de la base.
 
