@@ -1,0 +1,135 @@
+<x-app-layout>
+    <x-slot name="header">
+        <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-[#0F6CBD] hover:underline">Volver al inicio</a>
+        <h1 class="mt-3 text-2xl font-bold text-[#0F172A]">Dispensación en mostrador</h1>
+        <p class="mt-1 text-sm text-[#475569]">Busca al paciente, revisa su receta y registra la entrega.</p>
+    </x-slot>
+
+    <div class="mx-auto max-w-5xl space-y-5">
+        @if ($errors->any())
+            <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <p class="font-semibold">Revisa los datos antes de continuar.</p>
+                <ul class="mt-2 list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+
+        <section aria-labelledby="paciente-titulo" class="rounded-xl border border-[#CBD5E1] bg-white p-5">
+            <h2 id="paciente-titulo" class="text-lg font-semibold text-[#0F172A]">Paciente</h2>
+            <p class="mt-1 text-sm text-[#475569]">Ingresa el RUT para consultar al paciente y sus cuotas del período actual.</p>
+            <form method="POST" action="{{ route('mostrador.buscar') }}" class="mt-4 flex flex-wrap items-end gap-3">
+                @csrf
+                <label for="rut-paciente" class="block w-full max-w-xs text-sm font-medium text-[#334155]">RUT del paciente
+                    <input id="rut-paciente" name="rut" value="{{ old('rut', $paciente?->rut ?? '') }}" data-rut-input required maxlength="12" autocomplete="off" placeholder="12.345.678-5" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3">
+                </label>
+                <button type="submit" class="min-h-11 rounded-lg bg-[#0F6CBD] px-5 text-sm font-semibold text-white hover:bg-[#0B5595]">Buscar paciente</button>
+            </form>
+            @if ($paciente)
+                <div class="mt-4 rounded-lg bg-[#F1F5F9] p-4 text-sm text-[#334155]" aria-live="polite">
+                    <p class="font-semibold text-[#0F172A]">{{ $paciente->nombre }}</p>
+                    <p class="mt-1">RUT: {{ $paciente->rut }}</p>
+                </div>
+            @elseif (session('paciente_no_encontrado') && ! $errors->any())
+                <p role="status" class="mt-4 text-sm text-[#475569]">No se encontró un paciente con ese RUT.</p>
+            @endif
+        </section>
+
+        @if ($paciente)
+            <section aria-labelledby="cuotas-titulo" class="overflow-x-auto rounded-xl border border-[#CBD5E1] bg-white" tabindex="0">
+                <div class="p-5"><h2 id="cuotas-titulo" class="text-lg font-semibold text-[#0F172A]">Programas y cuotas</h2><p class="mt-1 text-sm text-[#475569]">Consulta el saldo de cada producto antes de agregarlo.</p></div>
+                <table class="w-full min-w-[580px] text-left text-sm">
+                    <thead class="bg-[#F8FAFC] text-[#334155]"><tr><th scope="col" class="p-3">Programa</th><th scope="col" class="p-3">Producto</th><th scope="col" class="p-3">Período</th><th scope="col" class="p-3">Cuota</th><th scope="col" class="p-3">Usada</th><th scope="col" class="p-3">Disponible</th></tr></thead>
+                    <tbody class="divide-y divide-[#E2E8F0]">
+                        @forelse ($cuotas as $cuota)
+                            <tr><td class="p-3">{{ $cuota->programa }}</td><td class="p-3">{{ $cuota->producto }}</td><td class="p-3">{{ $cuota->periodo }}</td><td class="p-3">{{ $cuota->cantidad_mensual }}</td><td class="p-3">{{ $cuota->cantidad_usada }}</td><td class="p-3 font-semibold">{{ max(0, $cuota->cantidad_mensual - $cuota->cantidad_usada) }}</td></tr>
+                        @empty
+                            <tr><td colspan="6" class="p-4 text-[#475569]">No hay cuotas registradas para el período actual.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </section>
+
+            <form method="POST" action="{{ route('mostrador.store') }}" class="space-y-5"
+                x-data="{
+                    lineas: {{ Illuminate\Support\Js::from(old('lineas', [['producto_id' => '', 'programa_id' => '', 'cantidad' => '']])) }},
+                    productos: {{ Illuminate\Support\Js::from($productos) }},
+                    cuotas: {{ Illuminate\Support\Js::from($cuotas) }},
+                    propuestas: {{ Illuminate\Support\Js::from($propuestas) }},
+                    establecimiento: {{ Illuminate\Support\Js::from(old('establecimiento_id', '')) }},
+                    codigos: {}, avisos: {},
+                    opciones(linea) { return this.cuotas.filter(c => String(c.producto_id) === String(linea.producto_id)); },
+                    cuota(linea) { return this.opciones(linea).find(c => String(c.programa_id) === String(linea.programa_id)); },
+                    lote(linea) { return this.propuestas.filter(p => String(p.producto_id) === String(linea.producto_id) && String(p.establecimiento_id) === String(this.establecimiento)).sort((a, b) => String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento)))[0]; },
+                    buscarCodigo(i) { const codigo = String(this.codigos[i] || '').trim(); const producto = this.productos.find(p => String(p.codigo_barras) === codigo); if (!producto) { this.avisos[i] = 'No se encontró un producto con ese código.'; return; } this.lineas[i].producto_id = String(producto.id); this.lineas[i].programa_id = ''; this.avisos[i] = 'Producto encontrado: ' + producto.nombre; },
+                    nuevaLinea() { this.lineas.push({producto_id: '', programa_id: '', cantidad: ''}); },
+                    quitar(i) { this.lineas.splice(i, 1); this.codigos = {}; this.avisos = {}; }
+                }">
+                @csrf
+                <input type="hidden" name="paciente_id" value="{{ $paciente->id }}">
+                <input type="hidden" name="solicitud_id" value="{{ old('solicitud_id', $solicitudId) }}">
+
+                <section aria-labelledby="receta-titulo" class="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-5">
+                    <div><h2 id="receta-titulo" class="text-lg font-semibold text-[#0F172A]">Receta y establecimiento</h2><p class="mt-1 text-sm text-[#475569]">Selecciona la receta y el lugar desde donde se entregarán los medicamentos.</p></div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label for="receta" class="block text-sm font-medium text-[#334155]">Receta
+                            <select id="receta" name="receta_id" required class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3">
+                                <option value="">Selecciona una receta</option>
+                                @foreach ($recetas as $receta)<option value="{{ $receta->id }}" @selected(old('receta_id') == $receta->id)>{{ $receta->numero }} · {{ $receta->tipo === 'RETENCION' ? 'Retención' : 'Estándar' }} · Vigente hasta {{ $receta->vigente_hasta }}</option>@endforeach
+                            </select>
+                        </label>
+                        <label for="establecimiento" class="block text-sm font-medium text-[#334155]">Establecimiento
+                            <select id="establecimiento" name="establecimiento_id" x-model="establecimiento" required class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"><option value="">Selecciona un establecimiento</option>@foreach ($establecimientos as $establecimiento)<option value="{{ $establecimiento->id }}">{{ $establecimiento->nombre }}</option>@endforeach</select>
+                        </label>
+                    </div>
+                    @if ($recetas->isEmpty())<p class="text-sm text-[#475569]">El paciente no tiene recetas disponibles para seleccionar.</p>@endif
+                </section>
+
+                <section aria-labelledby="productos-titulo" class="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-5">
+                    <div><h2 id="productos-titulo" class="text-lg font-semibold text-[#0F172A]">Medicamentos</h2><p class="mt-1 text-sm text-[#475569]">Busca cada producto por su código de barras o selecciónalo de la lista.</p></div>
+                    <template x-for="(linea, index) in lineas" :key="index">
+                        <fieldset class="space-y-4 rounded-lg border border-[#CBD5E1] p-4">
+                            <legend class="px-1 text-sm font-semibold text-[#0F172A]" x-text="'Medicamento ' + (index + 1)"></legend>
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <label class="block text-sm font-medium text-[#334155]">Código de barras
+                                    <input type="text" x-model="codigos[index]" @keydown.enter.prevent="buscarCodigo(index)" maxlength="100" autocomplete="off" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3" :aria-describedby="'codigo-ayuda-' + index">
+                                    <span class="mt-1 block text-xs font-normal text-[#475569]" :id="'codigo-ayuda-' + index">Escribe o escanea el código y pulsa Enter.</span>
+                                    <span class="mt-1 block text-xs font-medium text-[#334155]" role="status" x-text="avisos[index]"></span>
+                                </label>
+                                <label class="block text-sm font-medium text-[#334155]">Producto
+                                    <select :name="`lineas[${index}][producto_id]`" x-model="linea.producto_id" @change="linea.programa_id = ''" required class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3">
+                                        <option value="">Selecciona un producto</option>
+                                        @foreach ($productos as $producto)<option value="{{ $producto->id }}">{{ $producto->nombre }} {{ $producto->forma_farmaceutica }} {{ $producto->concentracion }}</option>@endforeach
+                                    </select>
+                                </label>
+                                <label class="block text-sm font-medium text-[#334155]">Programa
+                                    <select :name="`lineas[${index}][programa_id]`" x-model="linea.programa_id" required class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"><option value="">Selecciona un programa</option><template x-for="opcion in opciones(linea)" :key="opcion.programa_id"><option :value="String(opcion.programa_id)" x-text="opcion.programa"></option></template></select>
+                                    <span x-show="linea.producto_id && opciones(linea).length === 0" x-cloak class="mt-1 block text-xs text-amber-800">Este producto no tiene una cuota registrada para el período actual.</span>
+                                </label>
+                                <label class="block text-sm font-medium text-[#334155]">Cantidad
+                                    <input type="number" min="1" step="1" required :name="`lineas[${index}][cantidad]`" x-model="linea.cantidad" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3">
+                                    <span x-show="cuota(linea)" x-cloak class="mt-1 block text-xs font-normal text-[#475569]" x-text="cuota(linea) ? 'Cuota disponible: ' + Math.max(0, Number(cuota(linea).cantidad_mensual) - Number(cuota(linea).cantidad_usada)) : ''"></span>
+                                    <span x-show="cuota(linea) && Number(linea.cantidad) > Math.max(0, Number(cuota(linea).cantidad_mensual) - Number(cuota(linea).cantidad_usada))" x-cloak class="mt-1 block text-xs font-medium text-amber-800">La cantidad supera la cuota. Debes justificarla y quedará pendiente de autorización.</span>
+                                </label>
+                            </div>
+                            <div x-show="linea.producto_id && establecimiento" x-cloak class="rounded-lg bg-[#F8FAFC] p-3 text-sm text-[#334155]">
+                                <p class="font-semibold">Lote propuesto por FEFO</p>
+                                <p class="mt-1" x-text="lote(linea) ? lote(linea).numero_lote + ' · Vence: ' + lote(linea).fecha_vencimiento + ' · ' + (lote(linea).ubicacion === 'BODEGA' ? 'Bodega' : 'Vitrina') + ' · Stock: ' + lote(linea).cantidad : 'No hay stock vigente en este establecimiento.'"></p>
+                                <p class="mt-1 text-xs text-[#475569]">La disponibilidad se vuelve a comprobar al confirmar y la cantidad puede repartirse entre lotes.</p>
+                            </div>
+                            <button type="button" x-show="lineas.length > 1" @click="quitar(index)" class="min-h-11 text-sm font-semibold text-red-700 underline">Quitar medicamento</button>
+                        </fieldset>
+                    </template>
+                    <button type="button" @click="nuevaLinea()" class="min-h-11 rounded-lg border border-[#0F6CBD] px-4 text-sm font-semibold text-[#0F6CBD] hover:bg-[#E6F1FB]">Agregar medicamento</button>
+                </section>
+
+                <section aria-labelledby="confirmar-titulo" class="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-5">
+                    <div><h2 id="confirmar-titulo" class="text-lg font-semibold text-[#0F172A]">Revisión de la entrega</h2><p class="mt-1 text-sm text-[#475569]">Si se supera una cuota, explica el motivo. Una receta de retención o un medicamento controlado requerirá autorización antes de entregar.</p></div>
+                    <label for="justificacion" class="block text-sm font-medium text-[#334155]">Justificación por exceso de cuota <span class="font-normal">(si corresponde)</span>
+                        <textarea id="justificacion" name="justificacion_cuota" maxlength="255" rows="3" class="mt-1 block w-full rounded-lg border border-[#94A3B8] px-3 py-2">{{ old('justificacion_cuota') }}</textarea>
+                    </label>
+                    <p class="text-sm text-[#475569]">Las entregas con gratuidad tienen total $0. La boleta se informará según el estado de la integración de pruebas.</p>
+                    <button type="submit" class="min-h-11 rounded-lg bg-[#0F6CBD] px-5 text-sm font-semibold text-white hover:bg-[#0B5595]">Registrar dispensación</button>
+                </section>
+            </form>
+        @endif
+    </div>
+</x-app-layout>

@@ -40,6 +40,9 @@
                         'users' => 'users.index',
                         'products' => 'productos.index',
                         'inventory' => 'inventario.index',
+                        'dispensing' => 'mostrador.index',
+                        'orders' => 'pedidos.index',
+                        'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',
                         default => null,
                     };

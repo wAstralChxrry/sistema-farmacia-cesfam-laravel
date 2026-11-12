@@ -1,0 +1,5 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Orden de pedido {{ $pedido->numero_orden }}</title><style>body{font-family:DejaVu Sans,sans-serif;color:#172033;font-size:12px}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #aab3bf;padding:8px;text-align:left}th{background:#eaf2fa}.nota{margin-top:30px;color:#555;font-size:10px}</style></head><body>
+<h1>Orden de pedido a CENABAST</h1><p><strong>Número de orden:</strong> {{ $pedido->numero_orden }}</p><p><strong>Establecimiento:</strong> {{ $pedido->establecimiento }}</p><p><strong>Fecha:</strong> {{ \Carbon\Carbon::parse($pedido->fecha_emision)->format('d-m-Y') }}</p><p><strong>Responsable:</strong> {{ $pedido->usuario }}</p><p><strong>Estado:</strong> {{ $pedido->estado }}</p>
+<table><thead><tr><th>Producto</th><th>Cantidad solicitada</th></tr></thead><tbody>@foreach($detalles as $detalle)<tr><td>{{ $detalle->nombre }} {{ $detalle->concentracion }}</td><td>{{ $detalle->cantidad_pedida }}</td></tr>@endforeach</tbody></table><p class="nota">Formato provisional para uso académico; sujeto a validación con el cliente.</p>
+</body></html>

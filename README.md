@@ -37,9 +37,17 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 | HU-01 | Usuarios, roles e inicio de sesión | Implementada; aceptación funcional pendiente |
 | HU-02 | Productos, categorías y stock por ubicación | Implementada; aceptación funcional pendiente |
 | HU-03 | Inventario por lote, FEFO y traspasos | Implementada; aceptación funcional pendiente |
-| HU-04 a HU-12 | Remesas, pedidos, dispensación, controlados y demás módulos | Pendientes |
+| HU-04 | Recepción de remesas, diferencias y stock en bodega | Implementación inicial; aceptación funcional pendiente |
+| HU-05 | Propuesta y gestión de pedidos por establecimiento | Implementación inicial; aceptación funcional pendiente |
+| HU-06 | Alertas de stock y vencimiento | Implementación inicial; aceptación funcional pendiente |
+| HU-07 | Mostrador con gratuidad y comprobante simulado | Implementación inicial; revisión funcional pendiente |
+| HU-08 a HU-12 | Controlados y demás módulos | Pendientes en esta rama |
 
 El libro de controlados mostrado en el menú es una pantalla pendiente. Las tablas preparadas no significan que sus funciones ya estén listas.
+
+Los pedidos y las alertas usan el mismo porcentaje crítico y stock máximo configurados por establecimiento y producto. El stock disponible excluye los lotes que vencen en los próximos 30 días. Los pedidos pendientes reducen la cantidad propuesta, pero no sustituyen el stock disponible ni eliminan la alerta. El plazo del aviso de vencimiento se configura por establecimiento. Una alerta resuelta no vuelve a generarse mientras continúe la misma condición; si se supera y vuelve a ocurrir, se crea una nueva alerta.
+
+Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler`, que debe mantenerse activo para la revisión diaria. Fuera de Docker se debe configurar el programador de Laravel en el servidor. El administrador también puede ejecutar una revisión desde la pantalla de alertas.
 
 ## Cómo está organizado
 

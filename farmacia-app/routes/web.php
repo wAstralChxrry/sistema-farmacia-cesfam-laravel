@@ -1,20 +1,56 @@
 <?php
 
+use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\MostradorController;
+use App\Http\Controllers\PedidoController;
+use App\Http\Controllers\RemesaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::middleware('role:administrador')->group(function (): void {
+        Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
+        Route::post('/alertas/revisar', [AlertaController::class, 'revisar'])->name('alertas.revisar');
+        Route::post('/alertas/{id}/resolver', [AlertaController::class, 'resolver'])->whereNumber('id')->name('alertas.resolver');
+        Route::put('/alertas/establecimientos/{id}', [AlertaController::class, 'configurar'])->whereNumber('id')->name('alertas.configurar');
+    });
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
 
+    Route::middleware(['role:vendedor,tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->group(function (): void {
+        Route::get('/mostrador', [MostradorController::class, 'index'])->name('mostrador.index');
+        Route::post('/mostrador/buscar', [MostradorController::class, 'buscar'])->name('mostrador.buscar');
+        Route::post('/mostrador', [MostradorController::class, 'store'])->name('mostrador.store');
+        Route::post('/mostrador/{id}/comprobante', [MostradorController::class, 'emitir'])->whereNumber('id')->name('mostrador.comprobante');
+        Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
+    });
+
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');
+
+    Route::middleware(['role:administrador', 'permission:pedidos.gestionar'])->group(function (): void {
+        Route::get('/pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
+        Route::get('/pedidos/nuevo', [PedidoController::class, 'create'])->name('pedidos.create');
+        Route::get('/pedidos/configuracion', [PedidoController::class, 'configure'])->name('pedidos.configure');
+        Route::post('/pedidos/configuracion', [PedidoController::class, 'saveConfiguration'])->name('pedidos.configure.save');
+        Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
+        Route::get('/pedidos/{id}', [PedidoController::class, 'show'])->whereNumber('id')->name('pedidos.show');
+        Route::get('/pedidos/{id}/pdf', [PedidoController::class, 'pdf'])->whereNumber('id')->name('pedidos.pdf');
+        Route::post('/pedidos/{id}/estado', [PedidoController::class, 'status'])->whereNumber('id')->name('pedidos.status');
+    });
+
+    Route::middleware(['role:tecnico_farmacia', 'permission:remesas.recibir'])->group(function (): void {
+        Route::get('/remesas', [RemesaController::class, 'index'])->name('remesas.index');
+        Route::get('/remesas/nueva', [RemesaController::class, 'create'])->name('remesas.create');
+        Route::post('/remesas', [RemesaController::class, 'store'])->name('remesas.store');
+        Route::get('/remesas/{id}', [RemesaController::class, 'show'])->whereNumber('id')->name('remesas.show');
+    });
 
     Route::middleware(['role:administrador', 'permission:usuarios.gestionar'])->group(function (): void {
         Route::resource('users', UserController::class)->except(['destroy']);

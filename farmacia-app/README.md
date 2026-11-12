@@ -83,6 +83,7 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 | Productos y categorías | `app/Http/Controllers/CatalogoController.php` |
 | Stock inicial y correcciones | `app/Http/Controllers/ExistenciaController.php` |
 | Consulta FEFO y traspasos | `app/Http/Controllers/InventarioController.php` y `app/Services/InventarioService.php` |
+| Mostrador y comprobante simulado | `app/Http/Controllers/MostradorController.php`, `app/Services/DispensacionService.php` y `app/Services/ComprobanteSimuladoService.php` |
 | Eventos de auditoría | `app/Services/AuditLogger.php` |
 | Aviso y expiración de sesión | `resources/js/session-idle.js` |
 | Formato de RUT en navegador y servidor | `resources/js/form-validation.js` y `app/Rules/ChileanRut.php` |
@@ -94,11 +95,19 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - El código de barras es único. El stock pertenece a un lote, un establecimiento y una ubicación: bodega o vitrina.
 - FEFO propone el lote vigente que vence primero. El traspaso valida cantidad y vencimiento y registra movimientos y auditoría en una transacción.
 - Las correcciones de stock de medicamentos controlados están bloqueadas mientras no exista el flujo de autorización de HU-08.
-- La dispensación, las remesas y el libro de controlados aún no están implementados. FEFO deberá integrarse a la dispensación en HU-07.
+- Los pedidos usan un máximo por producto y establecimiento y un porcentaje crítico por establecimiento. La propuesta excluye lotes con vencimiento en 30 días o menos y descuenta pedidos emitidos que sigan pendientes. Los lotes comerciales se redondean hacia arriba y pueden superar el máximo; el administrador revisa y confirma las cantidades.
+- Marcar un pedido como recibido o cancelado deja de contarlo como pendiente, pero no modifica el stock ni registra una remesa. La orden PDF usa una plantilla provisional pendiente de validación con el cliente.
+- Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
+- El mostrador registra entregas gratuitas con cuota de un programa habilitado y emite un comprobante simulado `SIM-`; no se conecta a un proveedor de boleta electrónica. Los códigos GES, AUGE y CRONICO habilitados en `config/dispensacion.php` deben confirmarse contra el catálogo utilizado.
+- Los controlados, recetas de retención y excesos justificados quedan pendientes, sin descontar stock, hasta desarrollar la autorización en HU-08. El libro de controlados aún no está implementado como flujo.
+
+Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction`. La muestra no modifica registros existentes y permite buscar el RUT `12.345.678-5` en Mostrador con una cuenta de vendedor, técnico o químico farmacéutico.
 
 ## Base de datos
 
 Las migraciones son la forma habitual de crear o actualizar la estructura. `database/esquema_mysql.sql` reúne el esquema y permisos iniciales **para importar en una base MySQL vacía**; no actualiza una base existente y no incluye usuarios ni datos operacionales.
+
+El archivo SQL precede a HU-04, HU-05, HU-06 y HU-07. Después de importarlo en una base vacía, ejecuta las migraciones pendientes antes de usar la aplicación.
 
 El MER del informe usa `usuarios` y `auditoria_log`; el código conserva los nombres Laravel `users` y `audit_events`. También existen diferencias de nombres y longitudes de campos. Los disparadores del libro impiden `UPDATE` y `DELETE`, pero requieren privilegios apropiados y no reemplazan la seguridad de la base.
 
