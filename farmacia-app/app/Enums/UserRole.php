@@ -42,7 +42,7 @@ enum UserRole: string
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'shipments', 'label' => 'Recepción de remesas', 'active' => true],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
-                ['key' => 'third-party', 'label' => 'Entrega a terceros', 'active' => false],
+                ['key' => 'third-party', 'label' => 'Entrega a terceros', 'active' => true],
                 ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => false],
             ],
             'quimico_farmaceutico' => [

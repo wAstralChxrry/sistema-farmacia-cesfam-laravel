@@ -41,6 +41,7 @@
                         'products' => 'productos.index',
                         'inventory' => 'inventario.index',
                         'dispensing' => 'mostrador.index',
+                        'third-party' => 'terceros.index',
                         'orders' => 'pedidos.index',
                         'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',

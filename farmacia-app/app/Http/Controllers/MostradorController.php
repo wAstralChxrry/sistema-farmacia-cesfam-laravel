@@ -10,8 +10,10 @@ use App\Services\DispensacionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class MostradorController extends Controller
@@ -101,7 +103,28 @@ class MostradorController extends Controller
             ->join('productos', 'productos.id', '=', 'lotes.producto_id')->where('dispensacion_id', $id)
             ->select('dispensacion_detalle.*', 'productos.nombre as producto', 'lotes.numero_lote')->get();
         $boleta = $dispensacion->folio_simulado;
+        $tercero = $request->user()->role === UserRole::TecnicoFarmacia ? DB::table('terceros_retiro')->where('dispensacion_id', $id)->first() : null;
 
-        return view('mostrador.show', compact('dispensacion', 'detalles', 'boleta'));
+        return view('mostrador.show', compact('dispensacion', 'detalles', 'boleta', 'tercero'));
+    }
+
+    public function documentoTercero(int $id, Request $request): StreamedResponse
+    {
+        abort_unless($request->user()->role === UserRole::TecnicoFarmacia, 403);
+        $path = DB::table('terceros_retiro')->where('dispensacion_id', $id)->value('documento_ruta');
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        app(AuditLogger::class)->record('tercero.documento_consultado', actor: $request->user(), entity: 'dispensaciones', entityId: $id);
+
+        return Storage::disk('local')->download($path);
+    }
+
+    public function historialTerceros(): View
+    {
+        $retiros = DB::table('terceros_retiro')->join('dispensaciones', 'dispensaciones.id', '=', 'terceros_retiro.dispensacion_id')
+            ->join('pacientes', 'pacientes.id', '=', 'dispensaciones.paciente_id')
+            ->select('dispensaciones.id', 'dispensaciones.fecha_hora', 'dispensaciones.estado', 'pacientes.nombre as paciente', 'terceros_retiro.nombre as tercero', 'terceros_retiro.relacion')
+            ->orderByDesc('dispensaciones.id')->paginate(20);
+
+        return view('mostrador.terceros', compact('retiros'));
     }
 }

@@ -48,8 +48,9 @@
                 </table>
             </section>
 
-            <form method="POST" action="{{ route('mostrador.store') }}" class="space-y-5"
+            <form method="POST" action="{{ route('mostrador.store') }}" enctype="multipart/form-data" class="space-y-5"
                 x-data="{
+                    retiraTercero: {{ old('tercero.rut') ? 'true' : 'false' }},
                     lineas: {{ Illuminate\Support\Js::from(old('lineas', [['producto_id' => '', 'programa_id' => '', 'cantidad' => '']])) }},
                     productos: {{ Illuminate\Support\Js::from($productos) }},
                     cuotas: {{ Illuminate\Support\Js::from($cuotas) }},
@@ -121,6 +122,18 @@
                     <button type="button" @click="nuevaLinea()" class="min-h-11 rounded-lg border border-[#0F6CBD] px-4 text-sm font-semibold text-[#0F6CBD] hover:bg-[#E6F1FB]">Agregar medicamento</button>
                 </section>
 
+                @if (auth()->user()->role === \App\Enums\UserRole::TecnicoFarmacia)
+                <section class="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-5">
+                    <h2 class="text-lg font-semibold">¿Retira otra persona?</h2>
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" x-model="retiraTercero"> Sí, registrar a quien retira por el paciente</label>
+                    <div x-show="retiraTercero" x-cloak class="grid gap-4 sm:grid-cols-2">
+                        <label class="text-sm">RUT de quien retira<input name="tercero[rut]" value="{{ old('tercero.rut') }}" :disabled="!retiraTercero" :required="retiraTercero" maxlength="12" placeholder="Ejemplo: 12.345.678-5" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
+                        <label class="text-sm">Nombre completo<input name="tercero[nombre]" value="{{ old('tercero.nombre') }}" :disabled="!retiraTercero" :required="retiraTercero" maxlength="100" placeholder="Escribe el nombre de quien retira" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
+                        <label class="text-sm">Relación con el paciente<input name="tercero[relacion]" value="{{ old('tercero.relacion') }}" :disabled="!retiraTercero" :required="retiraTercero" maxlength="40" placeholder="Por ejemplo, familiar o cuidador" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
+                        <label class="text-sm">Documento de respaldo<input type="file" name="tercero[documento]" :disabled="!retiraTercero" accept=".pdf,.png,application/pdf,image/png" class="mt-1 block w-full text-sm"><span class="mt-1 block text-xs text-[#475569]">Obligatorio para recetas de retención. PDF o PNG, máximo 5 MB.</span></label>
+                    </div>
+                </section>
+                @endif
                 <section aria-labelledby="confirmar-titulo" class="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-5">
                     <div><h2 id="confirmar-titulo" class="text-lg font-semibold text-[#0F172A]">Revisión de la entrega</h2><p class="mt-1 text-sm text-[#475569]">Si se supera una cuota, explica el motivo. Una receta de retención o un medicamento controlado requerirá autorización antes de entregar.</p></div>
                     <label for="justificacion" class="block text-sm font-medium text-[#334155]">Justificación por exceso de cuota <span class="font-normal">(si corresponde)</span>

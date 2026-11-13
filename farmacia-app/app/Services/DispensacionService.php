@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Rules\ChileanRut;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -28,7 +30,18 @@ class DispensacionService
             'lineas.*.programa_id' => ['required', 'integer', 'min:1'],
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'justificacion_cuota' => ['nullable', 'string', 'max:255'],
+            'tercero' => ['nullable', 'array'],
+            'tercero.rut' => ['required_with:tercero', 'string', 'max:12', new ChileanRut],
+            'tercero.nombre' => ['required_with:tercero', 'string', 'max:100'],
+            'tercero.relacion' => ['required_with:tercero', 'string', 'max:40'],
+            'tercero.documento' => ['nullable', 'file', 'mimes:pdf,png', 'extensions:pdf,png', 'max:5120'],
         ])->validate();
+
+        $thirdParty = $data['tercero'] ?? null;
+        if ($thirdParty && $actor->role !== UserRole::TecnicoFarmacia) {
+            abort(403);
+        }
+        $document = $thirdParty['documento'] ?? null;
 
         $data['lineas'] = array_map(fn ($linea) => [
             'producto_id' => (int) $linea['producto_id'],
@@ -36,19 +49,33 @@ class DispensacionService
             'cantidad' => (int) $linea['cantidad'],
         ], $data['lineas']);
         usort($data['lineas'], fn ($a, $b) => $a['producto_id'] <=> $b['producto_id']);
-        $fingerprint = hash('sha256', json_encode([
+        $fingerprintData = [
             'paciente_id' => (int) $data['paciente_id'],
             'receta_id' => (int) $data['receta_id'],
             'establecimiento_id' => (int) $data['establecimiento_id'],
             'lineas' => $data['lineas'],
             'justificacion_cuota' => trim($data['justificacion_cuota'] ?? ''),
-        ], JSON_THROW_ON_ERROR));
+        ];
+        if ($thirdParty) {
+            $fingerprintData['tercero'] = [ChileanRut::normalize($thirdParty['rut']), trim($thirdParty['nombre']), trim($thirdParty['relacion']), $document ? hash_file('sha256', $document->getRealPath()) : null];
+        }
+        $fingerprint = hash('sha256', json_encode($fingerprintData, JSON_THROW_ON_ERROR));
 
+        $documentPath = null;
         try {
-            return DB::transaction(function () use ($data, $actor, $fingerprint): int {
+            if ($document) {
+                $documentPath = $document->store('terceros-respaldos', 'local');
+                if (! $documentPath) {
+                    throw ValidationException::withMessages(['tercero.documento' => 'No se pudo guardar el documento. Inténtalo nuevamente.']);
+                }
+            }
+            $id = DB::transaction(function () use ($data, $actor, $fingerprint, $thirdParty, $documentPath): int {
                 // Orden común: usuario, productos, cuotas y existencias.
                 $actor = User::query()->whereKey($actor->id)->lockForUpdate()->first();
                 if (! $actor || ! $actor->is_active || ! in_array($actor->role, [UserRole::Vendedor, UserRole::TecnicoFarmacia, UserRole::QuimicoFarmaceutico], true) || ! $actor->hasPermission('dispensacion.gestionar')) {
+                    abort(403);
+                }
+                if ($thirdParty && $actor->role !== UserRole::TecnicoFarmacia) {
                     abort(403);
                 }
                 $existing = DB::table('dispensaciones')->where('solicitud_id', $data['solicitud_id'])->first();
@@ -62,6 +89,9 @@ class DispensacionService
                 $recipe = DB::table('recetas')->where('id', $data['receta_id'])->where('paciente_id', $data['paciente_id'])->first();
                 if (! $recipe || $recipe->fecha_emision > today()->toDateString() || $recipe->vigente_hasta < today()->toDateString()) {
                     throw ValidationException::withMessages(['receta_id' => 'Selecciona una receta vigente del paciente.']);
+                }
+                if ($thirdParty && $recipe->tipo === 'RETENCION' && ! $documentPath) {
+                    throw ValidationException::withMessages(['tercero.documento' => 'Adjunta el respaldo para una receta de retención.']);
                 }
                 $productIds = array_column($data['lineas'], 'producto_id');
                 $products = DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
@@ -124,6 +154,11 @@ class DispensacionService
                     'justificacion_cuota' => trim($data['justificacion_cuota'] ?? '') ?: null, 'total' => 0, 'fecha_hora' => now(),
                 ]);
 
+                if ($thirdParty) {
+                    DB::table('terceros_retiro')->insert(['dispensacion_id' => $id, 'rut' => ChileanRut::normalize($thirdParty['rut']), 'nombre' => trim($thirdParty['nombre']), 'relacion' => trim($thirdParty['relacion']), 'documento_ruta' => $documentPath]);
+                    app(AuditLogger::class)->record('tercero.registrado', actor: $actor, entity: 'dispensaciones', entityId: $id);
+                }
+
                 foreach ($allocations as $item) {
                     DB::table('dispensacion_detalle')->insert(['dispensacion_id' => $id, 'lote_id' => $item['lote_id'], 'programa_id' => $item['programa_id'], 'cantidad' => $item['cantidad'], 'valor_unitario' => 0]);
                     if (! $pending) {
@@ -139,10 +174,23 @@ class DispensacionService
 
                 return $id;
             }, 3);
+            if ($documentPath && DB::table('terceros_retiro')->where('dispensacion_id', $id)->value('documento_ruta') !== $documentPath) {
+                Storage::disk('local')->delete($documentPath);
+            }
+
+            return $id;
         } catch (QueryException $e) {
+            if ($documentPath) {
+                Storage::disk('local')->delete($documentPath);
+            }
             $existing = DB::table('dispensaciones')->where('solicitud_id', $data['solicitud_id'])->first();
             if ($existing) {
                 return $this->repeticion($existing, $actor, $fingerprint);
+            }
+            throw $e;
+        } catch (\Throwable $e) {
+            if ($documentPath) {
+                Storage::disk('local')->delete($documentPath);
             }
             throw $e;
         }

@@ -8,6 +8,8 @@ RUN npm run build
 
 FROM php:8.4-fpm-bookworm AS app
 
+COPY docker/php/uploads.ini /usr/local/etc/php/conf.d/cesfam-uploads.ini
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libfreetype6 \

@@ -28,8 +28,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/mostrador/buscar', [MostradorController::class, 'buscar'])->name('mostrador.buscar');
         Route::post('/mostrador', [MostradorController::class, 'store'])->name('mostrador.store');
         Route::post('/mostrador/{id}/comprobante', [MostradorController::class, 'emitir'])->whereNumber('id')->name('mostrador.comprobante');
+        Route::get('/mostrador/{id}/documento-tercero', [MostradorController::class, 'documentoTercero'])->whereNumber('id')->name('mostrador.tercero.documento');
         Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
     });
+    Route::get('/entregas-terceros', [MostradorController::class, 'historialTerceros'])->middleware(['role:tecnico_farmacia', 'permission:dispensacion.gestionar'])->name('terceros.index');
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');

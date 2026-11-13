@@ -25,6 +25,7 @@
                 'products' => 'productos.index',
                 'inventory' => 'inventario.index',
                 'dispensing' => 'mostrador.index',
+                'third-party' => 'terceros.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
                 'shipments' => 'remesas.index',

@@ -33,6 +33,9 @@
             </dl>
         </section>
 
+        @if ($tercero)
+        <section class="rounded-xl border border-[#CBD5E1] bg-white p-5"><h2 class="font-semibold">Persona que retira</h2><p class="mt-2 text-sm">{{ $tercero->nombre }} · {{ $tercero->rut }} · {{ $tercero->relacion }}</p>@if ($dispensacion->estado === 'PENDIENTE_AUTORIZACION')<p class="mt-2 text-sm">Datos registrados para el retiro; la entrega aún espera autorización.</p>@endif @if ($tercero->documento_ruta)<a href="{{ route('mostrador.tercero.documento', $dispensacion->id) }}" class="mt-2 inline-block text-sm font-semibold text-[#0F6CBD] underline">Descargar documento de respaldo</a>@endif</section>
+        @endif
         <section aria-labelledby="detalle-titulo" class="overflow-x-auto rounded-xl border border-[#CBD5E1] bg-white" tabindex="0">
             <h2 id="detalle-titulo" class="p-5 text-lg font-semibold text-[#0F172A]">Medicamentos registrados</h2>
             @if ($dispensacion->estado === 'PENDIENTE_AUTORIZACION')<p class="px-5 text-sm text-[#475569]">Los lotes son propuestas y no están reservados; se deben verificar nuevamente al autorizar.</p>@endif
