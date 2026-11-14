@@ -21,3 +21,14 @@ docker compose exec app php artisan db:seed --class=UsuariosPruebaSeeder --no-in
 ```
 
 El comando solo funciona en entornos `local` o `testing`. No cambia cuentas existentes: si uno de los RUT ya está ocupado por una cuenta diferente, detiene la operación. Cada integrante debe ejecutarlo en su propia base local; Git no comparte los registros de la base de datos.
+
+## Pacientes y programas ficticios
+
+La muestra es independiente de registros oficiales de salud. En una base local, primero carga el paciente y producto GES de ejemplo y luego las muestras AUGE y crónico:
+
+```bash
+docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction
+docker compose exec app php artisan db:seed --class=DemoProgramasSeeder --no-interaction
+```
+
+En Mostrador busca `12.345.678-5` para GES, `90.000.101-0` para AUGE o `90.000.102-9` para crónico. Cada muestra tiene una receta estándar y una cuota del mes en que se cargó; el producto y el stock son ficticios y compartidos. El seeder no sobrescribe pacientes ni recetas existentes. Si ya se creó una muestra o terminó el mes, no se actualiza automáticamente: prepara datos nuevos para la siguiente prueba.

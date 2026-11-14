@@ -65,7 +65,7 @@ Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler
 └── .agents/skills/                    Guías locales del proyecto
 ```
 
-Los reportes exportan PDF y Excel sin el límite anterior de 1.000 filas; ambos se generan en memoria y falta medir su rendimiento con volúmenes grandes. La aceptación funcional y las pruebas de seguridad, rendimiento y compatibilidad siguen pendientes.
+Los reportes se generan en memoria. El PDF admite hasta 1.000 filas para limitar el consumo; para más registros se pueden acotar los filtros o usar Excel. Falta medir rendimiento con volúmenes mayores y usuarios simultáneos. Las pruebas de seguridad y compatibilidad siguen pendientes.
 
 Consulta el [contexto completo](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md) y el informe Eva 2 para los requisitos, diagramas y diseño aprobado. La aplicación y la base local aún no están desplegadas en AWS.
 

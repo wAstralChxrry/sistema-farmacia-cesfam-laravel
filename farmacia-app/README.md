@@ -58,6 +58,8 @@ docker compose cp ./public/build/. app:/var/www/html/public/build/
 
 Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa opción borra los volúmenes, incluida la base de datos.
 
+La imagen configura PHP con 512 MB por proceso para la exportación PDF. Si ya estaba construida antes de este cambio, reconstruye la imagen con `docker compose up -d --build` para aplicar la configuración. Esto no elimina los volúmenes de datos. El PDF se limita a 1.000 filas; ajusta los filtros para reportes mayores. Es necesario medir el uso de memoria y el rendimiento con varios usuarios antes de desplegar.
+
 ## Mapa del código
 
 | Carpeta | Contenido |
@@ -105,6 +107,8 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 
 Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction`. La muestra no modifica registros existentes y permite buscar el RUT `12.345.678-5` en Mostrador con una cuenta de vendedor, técnico o químico farmacéutico.
 
+Para añadir ejemplos ficticios AUGE y crónico, después ejecuta `docker compose exec app php artisan db:seed --class=DemoProgramasSeeder --no-interaction`. Los datos y el período de sus cuotas son de demostración y no representan una consulta a registros o canastas oficiales. Consulta [Usuarios de prueba](../USUARIOS%20DE%20PRUEBA.md) para los RUT de ejemplo.
+
 ## Base de datos
 
 Las migraciones son la forma habitual de crear o actualizar la estructura. `database/esquema_mysql.sql` reúne el esquema y permisos iniciales **para importar en una base MySQL vacía**; no actualiza una base existente y no incluye usuarios ni datos operacionales.
@@ -127,6 +131,8 @@ Las pruebas usan una base aislada; no las apuntes a una base con datos de trabaj
 ```
 
 La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión de integración más reciente aprobó 129 pruebas y 1025 aserciones. Las pruebas automatizadas no sustituyen la aceptación funcional ni las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
+
+En la revisión del 14 de noviembre de 2026, `composer audit --locked` informó el aviso de baja gravedad `GHSA-63hm-g96r-2m2q` para la versión instalada de Laravel. La actualización requiere verificarse antes de aplicarla; no se debe interpretar el resultado de las pruebas como una auditoría de seguridad completa.
 
 ## Herramientas
 

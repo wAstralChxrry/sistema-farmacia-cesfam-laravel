@@ -62,7 +62,7 @@ class Hu11Hu12FlujosTest extends TestCase
     {
         [$user, $site, $product] = $this->datosBase();
         $pedidos = [];
-        for ($i = 0; $i < 1001; $i++) {
+        for ($i = 0; $i < 1000; $i++) {
             $pedidos[] = ['numero_orden' => 'ORD'.$i, 'establecimiento_id' => $site, 'usuario_id' => $user->id, 'fecha_emision' => '2026-01-01', 'estado' => 'EMITIDO'];
         }
         foreach (array_chunk($pedidos, 100) as $bloque) {
@@ -73,6 +73,9 @@ class Hu11Hu12FlujosTest extends TestCase
             DB::table('pedido_detalle')->insert($bloque);
         }
         $this->actingAs($user)->get('/reportes/pdf?tipo=pedido')->assertOk();
+        $extra = DB::table('pedidos')->insertGetId(['numero_orden' => 'ORD1000', 'establecimiento_id' => $site, 'usuario_id' => $user->id, 'fecha_emision' => '2026-01-01', 'estado' => 'EMITIDO']);
+        DB::table('pedido_detalle')->insert(['pedido_id' => $extra, 'producto_id' => $product, 'cantidad_sugerida' => 1, 'cantidad_pedida' => 1]);
+        $this->from('/reportes')->get('/reportes/pdf?tipo=pedido')->assertRedirect('/reportes')->assertSessionHasErrors('exportacion');
         $response = $this->get('/reportes/excel?tipo=pedido')->assertOk();
         $archivo = tempnam(sys_get_temp_dir(), 'reporte');
         try {
@@ -83,6 +86,7 @@ class Hu11Hu12FlujosTest extends TestCase
         } finally {
             unlink($archivo);
         }
+
     }
 
     public function test_historial_reune_remesas_y_pedidos_y_aplica_filtros_a_ambos(): void
