@@ -43,6 +43,7 @@
                         'dispensing' => 'mostrador.index',
                         'authorizations' => 'controlados.pendientes',
                         'third-party' => 'terceros.index',
+                        'crash-cart' => 'carro.index',
                         'orders' => 'pedidos.index',
                         'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',

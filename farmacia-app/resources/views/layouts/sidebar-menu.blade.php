@@ -27,6 +27,7 @@
                 'dispensing' => 'mostrador.index',
                 'authorizations' => 'controlados.pendientes',
                 'third-party' => 'terceros.index',
+                'crash-cart' => 'carro.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
                 'shipments' => 'remesas.index',
@@ -40,6 +41,7 @@
                 'dispensing' => request()->routeIs('mostrador.*'),
                 'authorizations' => request()->routeIs('controlados.pendientes', 'controlados.detalle'),
                 'shipments' => request()->routeIs('remesas.*'),
+                'crash-cart' => request()->routeIs('carro.*', 'unidosis.*'),
                 default => request()->routeIs($moduleRoute),
             };
         @endphp

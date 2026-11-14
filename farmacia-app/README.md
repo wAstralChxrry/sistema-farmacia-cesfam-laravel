@@ -84,6 +84,7 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 | Stock inicial y correcciones | `app/Http/Controllers/ExistenciaController.php` |
 | Consulta FEFO y traspasos | `app/Http/Controllers/InventarioController.php` y `app/Services/InventarioService.php` |
 | Mostrador y comprobante simulado | `app/Http/Controllers/MostradorController.php`, `app/Services/DispensacionService.php` y `app/Services/ComprobanteSimuladoService.php` |
+| Carro de Paro y unidosis | `app/Http/Controllers/CarroParoController.php`, `app/Services/CarroParoService.php` y `app/Services/UnidosisService.php` |
 | Eventos de auditoría | `app/Services/AuditLogger.php` |
 | Aviso y expiración de sesión | `resources/js/session-idle.js` |
 | Formato de RUT en navegador y servidor | `resources/js/form-validation.js` y `app/Rules/ChileanRut.php` |
@@ -99,7 +100,8 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - Marcar un pedido como recibido o cancelado deja de contarlo como pendiente, pero no modifica el stock ni registra una remesa. La orden PDF usa una plantilla provisional pendiente de validación con el cliente.
 - Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
 - El mostrador registra entregas gratuitas con cuota de un programa habilitado y emite un comprobante simulado `SIM-`; no se conecta a un proveedor de boleta electrónica. Los códigos GES, AUGE y CRONICO habilitados en `config/dispensacion.php` deben confirmarse contra el catálogo utilizado.
-- Los controlados, recetas de retención y excesos justificados quedan pendientes, sin descontar stock, hasta desarrollar la autorización en HU-08. El libro de controlados aún no está implementado como flujo.
+- Los controlados, recetas de retención y excesos justificados quedan pendientes hasta que un químico farmacéutico distinto los autorice. Las salidas controladas se registran en el libro y sus correcciones se agregan como nuevos asientos.
+- El Carro de Paro registra reposiciones y ajustes con responsable y fecha. La revisión de alertas también evalúa sus insumos. Las unidosis descuentan stock FEFO y conservan los datos del rótulo; las de medicamentos controlados esperan autorización farmacéutica y generan una salida vinculada al libro.
 
 Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction`. La muestra no modifica registros existentes y permite buscar el RUT `12.345.678-5` en Mostrador con una cuenta de vendedor, técnico o químico farmacéutico.
 
@@ -107,7 +109,7 @@ Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app
 
 Las migraciones son la forma habitual de crear o actualizar la estructura. `database/esquema_mysql.sql` reúne el esquema y permisos iniciales **para importar en una base MySQL vacía**; no actualiza una base existente y no incluye usuarios ni datos operacionales.
 
-El archivo SQL precede a HU-04, HU-05, HU-06 y HU-07. Después de importarlo en una base vacía, ejecuta las migraciones pendientes antes de usar la aplicación.
+El archivo SQL precede a las historias posteriores a HU-03. Después de importarlo en una base vacía, ejecuta las migraciones pendientes antes de usar la aplicación.
 
 El MER del informe usa `usuarios` y `auditoria_log`; el código conserva los nombres Laravel `users` y `audit_events`. También existen diferencias de nombres y longitudes de campos. Los disparadores del libro impiden `UPDATE` y `DELETE`, pero requieren privilegios apropiados y no reemplazan la seguridad de la base.
 

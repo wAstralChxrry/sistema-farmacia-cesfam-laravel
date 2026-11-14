@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlertaController;
+use App\Http\Controllers\CarroParoController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\ControladosController;
 use App\Http\Controllers\DashboardController;
@@ -33,6 +34,21 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
     });
     Route::get('/entregas-terceros', [MostradorController::class, 'historialTerceros'])->middleware(['role:tecnico_farmacia', 'permission:dispensacion.gestionar'])->name('terceros.index');
+
+    Route::middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:carro.consultar'])->group(function (): void {
+        Route::get('/carro-paro', [CarroParoController::class, 'index'])->name('carro.index');
+        Route::get('/unidosis/{id}/rotulo', [CarroParoController::class, 'rotulo'])->whereNumber('id')->name('unidosis.rotulo');
+    });
+    Route::middleware(['role:tecnico_farmacia', 'permission:carro.gestionar'])->group(function (): void {
+        Route::post('/carro-paro/insumos', [CarroParoController::class, 'crear'])->name('carro.crear');
+        Route::put('/carro-paro/insumos/{id}', [CarroParoController::class, 'actualizar'])->whereNumber('id')->name('carro.actualizar');
+        Route::post('/carro-paro/insumos/{id}/reponer', [CarroParoController::class, 'reponer'])->whereNumber('id')->name('carro.reponer');
+        Route::post('/carro-paro/insumos/{id}/ajustar', [CarroParoController::class, 'ajustar'])->whereNumber('id')->name('carro.ajustar');
+        Route::post('/unidosis', [CarroParoController::class, 'preparar'])->name('unidosis.preparar');
+        Route::post('/unidosis-controladas/{id}/cancelar', [CarroParoController::class, 'cancelarControlada'])->whereNumber('id')->name('unidosis.cancelar');
+    });
+    Route::post('/unidosis-controladas/{id}/autorizar', [CarroParoController::class, 'autorizarControlada'])
+        ->whereNumber('id')->middleware(['role:quimico_farmaceutico', 'permission:controlados.autorizar'])->name('unidosis.autorizar');
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');

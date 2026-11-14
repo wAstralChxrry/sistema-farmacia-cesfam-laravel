@@ -49,6 +49,7 @@ class AlertaService
                 }
             });
         }
+        app(CarroParoService::class)->revisarAlertas();
     }
 
     private function registrar(string $key, int $siteId, int $productId, ?int $lotId, string $type, string $message): void

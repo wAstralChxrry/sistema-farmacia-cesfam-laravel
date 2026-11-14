@@ -84,7 +84,8 @@ class ControladosController extends Controller
             ->leftJoin('dispensaciones', 'dispensaciones.id', '=', 'dispensacion_detalle.dispensacion_id')
             ->leftJoin('pacientes', 'pacientes.id', '=', 'dispensaciones.paciente_id')
             ->leftJoin('recetas', 'recetas.id', '=', 'dispensaciones.receta_id')
-            ->select('libro.*', 'productos.nombre as producto', 'lotes.numero_lote', 'users.name as responsable', 'pacientes.nombre as paciente', 'recetas.numero as receta')
+            ->leftJoin('unidosis_libro_controlados', 'unidosis_libro_controlados.libro_id', '=', 'libro.id')
+            ->select('libro.*', 'productos.nombre as producto', 'lotes.numero_lote', 'users.name as responsable', 'pacientes.nombre as paciente', 'recetas.numero as receta', 'unidosis_libro_controlados.unidosis_id')
             ->orderByDesc('libro.id')->paginate(20);
         $descuadres = $request->user()->role === UserRole::QuimicoFarmaceutico ? $descuadresService->consultar() : collect();
         $alertasLibro = $request->user()->role === UserRole::QuimicoFarmaceutico ? $this->alertasLibro() : collect();

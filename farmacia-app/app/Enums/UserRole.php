@@ -43,13 +43,14 @@ enum UserRole: string
                 ['key' => 'shipments', 'label' => 'Recepción de remesas', 'active' => true],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
                 ['key' => 'third-party', 'label' => 'Entrega a terceros', 'active' => true],
-                ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => false],
+                ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => true],
             ],
             'quimico_farmaceutico' => [
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
                 ['key' => 'authorizations', 'label' => 'Autorizaciones', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
+                ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
             ],
         ];
