@@ -41,6 +41,7 @@
                         'products' => 'productos.index',
                         'inventory' => 'inventario.index',
                         'dispensing' => 'mostrador.index',
+                        'authorizations' => 'controlados.pendientes',
                         'third-party' => 'terceros.index',
                         'orders' => 'pedidos.index',
                         'shipments' => 'remesas.index',

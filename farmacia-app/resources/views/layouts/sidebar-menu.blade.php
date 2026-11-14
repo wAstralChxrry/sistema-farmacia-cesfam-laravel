@@ -25,6 +25,7 @@
                 'products' => 'productos.index',
                 'inventory' => 'inventario.index',
                 'dispensing' => 'mostrador.index',
+                'authorizations' => 'controlados.pendientes',
                 'third-party' => 'terceros.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
@@ -37,6 +38,7 @@
                 'users' => request()->routeIs('users.*'),
                 'orders' => request()->routeIs('pedidos.*'),
                 'dispensing' => request()->routeIs('mostrador.*'),
+                'authorizations' => request()->routeIs('controlados.pendientes', 'controlados.detalle'),
                 'shipments' => request()->routeIs('remesas.*'),
                 default => request()->routeIs($moduleRoute),
             };

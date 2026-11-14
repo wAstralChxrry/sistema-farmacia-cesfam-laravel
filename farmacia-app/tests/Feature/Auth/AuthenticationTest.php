@@ -19,10 +19,10 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['rut' => '12345678-5']);
 
         $response = $this->post('/login', [
-            'email' => $user->email,
+            'rut' => $user->rut,
             'password' => 'password',
         ]);
 
@@ -32,10 +32,10 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['rut' => '12345678-5']);
 
         $this->post('/login', [
-            'email' => $user->email,
+            'rut' => $user->rut,
             'password' => 'wrong-password',
         ]);
 

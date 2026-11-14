@@ -48,6 +48,7 @@ enum UserRole: string
             'quimico_farmaceutico' => [
                 ['key' => 'inventory', 'label' => 'Inventario', 'active' => true],
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],
+                ['key' => 'authorizations', 'label' => 'Autorizaciones', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
             ],

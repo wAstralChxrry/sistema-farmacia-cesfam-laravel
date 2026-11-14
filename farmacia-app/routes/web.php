@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlertaController;
 use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\ControladosController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
@@ -77,9 +78,18 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/existencias/{lote}/{establecimiento}/{ubicacion}/corregir', [ExistenciaController::class, 'correct'])->whereNumber(['lote', 'establecimiento'])->whereIn('ubicacion', ['BODEGA', 'VITRINA'])->name('existencias.correct');
     });
 
-    Route::get('/controlados', fn () => view('modules.not-ready', ['moduleName' => 'Libro de controlados']))
+    Route::get('/controlados', [ControladosController::class, 'libro'])
         ->middleware(['role:administrador,quimico_farmaceutico', 'permission:controlados.consultar'])
         ->name('controlled-ledger.index');
+    Route::middleware(['role:quimico_farmaceutico', 'permission:controlados.autorizar'])->group(function (): void {
+        Route::get('/autorizaciones', [ControladosController::class, 'pendientes'])->name('controlados.pendientes');
+        Route::get('/autorizaciones/{id}', [ControladosController::class, 'detalle'])->whereNumber('id')->name('controlados.detalle');
+        Route::post('/autorizaciones/{id}', [ControladosController::class, 'autorizar'])->whereNumber('id')->name('controlados.autorizar');
+    });
+    Route::middleware(['role:quimico_farmaceutico', 'permission:controlados.corregir'])->group(function (): void {
+        Route::get('/controlados/{id}/corregir', [ControladosController::class, 'correccion'])->whereNumber('id')->name('controlados.correccion');
+        Route::post('/controlados/{id}/corregir', [ControladosController::class, 'corregir'])->whereNumber('id')->name('controlados.corregir');
+    });
 });
 
 require __DIR__.'/auth.php';

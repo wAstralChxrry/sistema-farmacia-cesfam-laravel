@@ -34,6 +34,8 @@ return new class extends Migration
         Schema::table('dispensacion_detalle', fn (Blueprint $table) => $table->dropConstrainedForeignId('programa_id'));
         Schema::table('dispensaciones', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('establecimiento_id');
+            $table->dropUnique(['solicitud_id']);
+            $table->dropUnique(['folio_simulado']);
             $table->dropColumn(['solicitud_id', 'solicitud_huella', 'folio_simulado']);
         });
     }
