@@ -70,8 +70,9 @@ class UserController extends Controller
     public function toggleStatus(User $user, UserManagementService $userManagement): RedirectResponse
     {
         Gate::authorize('update', $user);
-        $userManagement->setActive($user, ! $user->is_active);
+        $active = ! $user->is_active;
+        $userManagement->setActive($user, $active);
 
-        return redirect()->route('users.index')->with('status', $user->is_active ? 'Usuario reactivado.' : 'Usuario desactivado.');
+        return redirect()->route('users.index')->with('status', $active ? 'Usuario reactivado.' : 'Usuario desactivado.');
     }
 }

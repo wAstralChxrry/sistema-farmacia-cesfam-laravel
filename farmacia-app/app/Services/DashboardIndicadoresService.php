@@ -12,7 +12,7 @@ class DashboardIndicadoresService
     {
         $existencias = DB::table('existencias')
             ->join('lotes', 'lotes.id', '=', 'existencias.lote_id')
-            ->whereDate('lotes.fecha_vencimiento', '>', today()->addDays(30))
+            ->whereDate('lotes.fecha_vencimiento', '>=', today())
             ->select('lotes.producto_id')
             ->selectRaw('SUM(existencias.cantidad) as cantidad')
             ->groupBy('lotes.producto_id');
@@ -39,6 +39,23 @@ class DashboardIndicadoresService
             }
         }
 
+        $stockPorEstablecimiento = DB::table('existencias')
+            ->join('lotes', 'lotes.id', '=', 'existencias.lote_id')
+            ->whereDate('lotes.fecha_vencimiento', '>=', today())
+            ->select('lotes.producto_id', 'existencias.establecimiento_id')
+            ->selectRaw('SUM(existencias.cantidad) as cantidad')
+            ->groupBy('lotes.producto_id', 'existencias.establecimiento_id');
+
+        $quiebres = DB::table('productos')
+            ->crossJoin('establecimientos')
+            ->leftJoinSub($stockPorEstablecimiento, 'stock', function ($join) {
+                $join->on('stock.producto_id', '=', 'productos.id')
+                    ->on('stock.establecimiento_id', '=', 'establecimientos.id');
+            })
+            ->whereRaw('COALESCE(stock.cantidad, 0) = 0')
+            ->select('productos.id', 'productos.nombre', 'establecimientos.nombre as establecimiento')
+            ->get();
+
         $masSolicitados = DB::table('dispensacion_detalle')
             ->join('dispensaciones', 'dispensaciones.id', '=', 'dispensacion_detalle.dispensacion_id')
             ->join('lotes', 'lotes.id', '=', 'dispensacion_detalle.lote_id')
@@ -53,7 +70,7 @@ class DashboardIndicadoresService
             'productos' => $productos,
             'categorias' => $categorias,
             'criticos' => $criticos,
-            'quiebres' => $criticos->where('stock', 0)->values(),
+            'quiebres' => $quiebres,
             'recetas' => DB::table('dispensaciones')->where('estado', 'CONFIRMADA')->distinct()->count('receta_id'),
             'masSolicitados' => $masSolicitados,
             'actualizado' => now(),

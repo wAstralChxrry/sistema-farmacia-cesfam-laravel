@@ -47,6 +47,7 @@
                         'crash-cart' => 'carro.index',
                         'orders' => 'pedidos.index',
                         'reports' => 'reportes.index',
+                        'audit' => 'auditoria.index',
                         'alerts' => 'alertas.index',
                         'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',

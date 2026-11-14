@@ -113,10 +113,11 @@ class Hu01AccessTest extends TestCase
         $this->put("/users/{$user->id}", [...$data, 'name' => 'Nombre actualizado', 'role' => UserRole::TecnicoFarmacia->value, 'password' => '', 'password_confirmation' => ''])->assertRedirect('/users');
         $this->assertSame(UserRole::TecnicoFarmacia, $user->fresh()->role);
         $this->assertDatabaseHas('roles', ['id' => $user->fresh()->role_id, 'nombre' => UserRole::TecnicoFarmacia->value]);
-        $this->patch("/users/{$user->id}/status")->assertRedirect('/users');
+        $this->patch("/users/{$user->id}/status")->assertRedirect('/users')->assertSessionHas('status', 'Usuario desactivado.');
         $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => 'Nombre actualizado', 'is_active' => false]);
         $this->assertDatabaseHas('audit_events', ['subject_user_id' => $user->id, 'event_key' => 'user.deactivated']);
         $this->get("/users/{$user->id}")->assertOk();
+        $this->patch("/users/{$user->id}/status")->assertRedirect('/users')->assertSessionHas('status', 'Usuario reactivado.');
     }
 
     public function test_user_creation_rejects_short_password(): void

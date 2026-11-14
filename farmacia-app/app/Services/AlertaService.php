@@ -20,7 +20,7 @@ class AlertaService
                     if ($stock['critico']) {
                         $key = "stock:$siteId:{$stock['producto_id']}";
                         $keys[] = $key;
-                        $message = "Stock disponible: {$stock['stock']}; máximo: {$stock['maximo']}; umbral crítico: {$stock['porcentaje']}%; pedido pendiente: {$stock['pendiente']}.";
+                        $message = "Stock vigente: {$stock['stock']}; mínimo: {$stock['minimo']}; pedido pendiente: {$stock['pendiente']}.";
                         $this->registrar($key, (int) $siteId, (int) $stock['producto_id'], null, 'STOCK', $message);
                     }
                 }

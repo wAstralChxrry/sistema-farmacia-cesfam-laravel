@@ -20,6 +20,14 @@ class DispensacionService
             abort(403);
         }
 
+        if (isset($datos['tercero']) && is_array($datos['tercero'])) {
+            foreach (['rut', 'nombre', 'relacion'] as $campo) {
+                if (isset($datos['tercero'][$campo]) && is_string($datos['tercero'][$campo])) {
+                    $datos['tercero'][$campo] = trim($datos['tercero'][$campo]);
+                }
+            }
+        }
+
         $data = Validator::make($datos, [
             'solicitud_id' => ['required', 'uuid'],
             'paciente_id' => ['required', 'integer', 'min:1'],

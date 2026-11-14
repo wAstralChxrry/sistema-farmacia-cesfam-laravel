@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AlertaController;
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\CarroParoController;
 use App\Http\Controllers\CatalogoController;
 use App\Http\Controllers\ControladosController;
@@ -18,6 +19,7 @@ Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('role:administrador')->group(function (): void {
+        Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
         Route::get('/alertas', [AlertaController::class, 'index'])->name('alertas.index');
         Route::post('/alertas/revisar', [AlertaController::class, 'revisar'])->name('alertas.revisar');
         Route::post('/alertas/{id}/resolver', [AlertaController::class, 'resolver'])->whereNumber('id')->name('alertas.resolver');

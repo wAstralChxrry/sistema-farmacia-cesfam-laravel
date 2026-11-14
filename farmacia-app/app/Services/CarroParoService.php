@@ -13,7 +13,9 @@ class CarroParoService
     public function crear(array $data, User $usuario): int
     {
         $this->autorizar($usuario);
+        $data['tipo_carro'] ??= 'PARO';
         $data = Validator::make($data, [
+            'tipo_carro' => ['required', 'in:PARO,TRATAMIENTO'],
             'nombre' => ['required', 'string', 'max:120'],
             'cantidad_actual' => ['required', 'integer', 'between:0,2147483647'],
             'cantidad_minima' => ['required', 'integer', 'between:0,2147483647'],

@@ -33,7 +33,7 @@ enum UserRole: string
                 ['key' => 'alerts', 'label' => 'Alertas', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'reports', 'label' => 'Reportes', 'active' => true],
-                ['key' => 'audit', 'label' => 'Auditoría', 'active' => false],
+                ['key' => 'audit', 'label' => 'Auditoría', 'active' => true],
             ],
             'vendedor' => [
                 ['key' => 'dispensing', 'label' => 'Mostrador', 'active' => true],

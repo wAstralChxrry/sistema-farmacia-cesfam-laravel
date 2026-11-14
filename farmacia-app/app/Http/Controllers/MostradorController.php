@@ -58,7 +58,14 @@ class MostradorController extends Controller
 
     public function store(Request $request, DispensacionService $service, ComprobanteSimuladoService $comprobante): RedirectResponse
     {
-        $id = $service->registrar($request->all(), $request->user());
+        try {
+            $id = $service->registrar($request->all(), $request->user());
+        } catch (HttpException $exception) {
+            if ($exception->getStatusCode() === 403) {
+                app(AuditLogger::class)->record('authorization.denied', details: ['motivo' => 'dispensacion_no_autorizada'], actor: $request->user());
+            }
+            throw $exception;
+        }
 
         if (DB::table('dispensaciones')->where('id', $id)->where('estado', 'CONFIRMADA')->exists() && config('dispensacion.comprobante_simulado')) {
             try {
@@ -110,7 +117,10 @@ class MostradorController extends Controller
 
     public function documentoTercero(int $id, Request $request): StreamedResponse
     {
-        abort_unless($request->user()->role === UserRole::TecnicoFarmacia, 403);
+        if ($request->user()->role !== UserRole::TecnicoFarmacia) {
+            app(AuditLogger::class)->record('authorization.denied', details: ['motivo' => 'documento_tercero_restringido'], actor: $request->user(), entity: 'dispensaciones', entityId: $id);
+            abort(403);
+        }
         $path = DB::table('terceros_retiro')->where('dispensacion_id', $id)->value('documento_ruta');
         abort_unless($path && Storage::disk('local')->exists($path), 404);
         app(AuditLogger::class)->record('tercero.documento_consultado', actor: $request->user(), entity: 'dispensaciones', entityId: $id);

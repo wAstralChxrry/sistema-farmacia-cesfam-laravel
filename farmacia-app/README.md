@@ -95,13 +95,13 @@ Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa
 - Una sesión inactiva dura 15 minutos y muestra un aviso al minuto 14. Las pestañas sincronizan la actividad.
 - El código de barras es único. El stock pertenece a un lote, un establecimiento y una ubicación: bodega o vitrina.
 - FEFO propone el lote vigente que vence primero. El traspaso valida cantidad y vencimiento y registra movimientos y auditoría en una transacción.
-- Las correcciones de stock de medicamentos controlados están bloqueadas mientras no exista el flujo de autorización de HU-08.
-- Los pedidos usan un máximo por producto y establecimiento y un porcentaje crítico por establecimiento. La propuesta excluye lotes con vencimiento en 30 días o menos y descuenta pedidos emitidos que sigan pendientes. Los lotes comerciales se redondean hacia arriba y pueden superar el máximo; el administrador revisa y confirma las cantidades.
+- Las operaciones sobre medicamentos controlados requieren el flujo de autorización y la trazabilidad del libro correspondiente.
+- Los pedidos consideran el mínimo, el stock vigente y los pedidos emitidos pendientes. Criterio provisional pendiente de validación: objetivo igual al mayor entre mínimo, consumo de los últimos 30 días y máximo opcional. Los lotes comerciales se redondean hacia arriba; el administrador revisa y confirma las cantidades.
 - Marcar un pedido como recibido o cancelado deja de contarlo como pendiente, pero no modifica el stock ni registra una remesa. La orden PDF usa una plantilla provisional pendiente de validación con el cliente.
 - Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
 - El mostrador registra entregas gratuitas con cuota de un programa habilitado y emite un comprobante simulado `SIM-`; no se conecta a un proveedor de boleta electrónica. Los códigos GES, AUGE y CRONICO habilitados en `config/dispensacion.php` deben confirmarse contra el catálogo utilizado.
 - Los controlados, recetas de retención y excesos justificados quedan pendientes hasta que un químico farmacéutico distinto los autorice. Las salidas controladas se registran en el libro y sus correcciones se agregan como nuevos asientos.
-- El Carro de Paro registra reposiciones y ajustes con responsable y fecha. La revisión de alertas también evalúa sus insumos. Las unidosis descuentan stock FEFO y conservan los datos del rótulo; las de medicamentos controlados esperan autorización farmacéutica y generan una salida vinculada al libro.
+- Los carros de Paro y tratamiento registran sus insumos por separado, con reposiciones y ajustes con responsable y fecha. La revisión de alertas también evalúa sus insumos. Las unidosis descuentan stock FEFO y conservan los datos del rótulo; las de medicamentos controlados esperan autorización farmacéutica y generan una salida vinculada al libro.
 
 Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction`. La muestra no modifica registros existentes y permite buscar el RUT `12.345.678-5` en Mostrador con una cuenta de vendedor, técnico o químico farmacéutico.
 
@@ -126,7 +126,7 @@ Las pruebas usan una base aislada; no las apuntes a una base con datos de trabaj
 ..\.tools\composer.cmd audit --no-interaction
 ```
 
-La última revisión de HU-01 a HU-03 en MySQL aislado aprobó 32 pruebas y 323 aserciones. `composer audit` no informó avisos conocidos el 8 de noviembre de 2026. La suite PHPUnit completa conserva pruebas antiguas de autenticación y perfil incompatibles con las rutas actuales; no está completamente aprobada. Siguen pendientes las pruebas de aceptación, ZAP, rendimiento y compatibilidad previstas en el informe.
+La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión de integración más reciente aprobó 129 pruebas y 1025 aserciones. Las pruebas automatizadas no sustituyen la aceptación funcional ni las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
 
 ## Herramientas
 

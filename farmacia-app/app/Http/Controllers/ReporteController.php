@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -29,10 +28,7 @@ class ReporteController extends Controller
     public function pdf(Request $request, HistorialReportesService $reportes): Response
     {
         $filtros = $this->validar($request);
-        $movimientos = $reportes->consultar($filtros)->limit(1001)->get();
-        if ($movimientos->count() > 1000) {
-            throw ValidationException::withMessages(['exportacion' => 'El reporte supera 1.000 filas. Acota las fechas u otros filtros para exportarlo.']);
-        }
+        $movimientos = $reportes->consultar($filtros)->get();
         $productoFiltro = isset($filtros['producto']) ? DB::table('productos')->where('id', $filtros['producto'])->value('nombre') : null;
         $usuarioFiltro = isset($filtros['usuario']) ? DB::table('users')->where('id', $filtros['usuario'])->value('name') : null;
 
@@ -43,10 +39,7 @@ class ReporteController extends Controller
     public function excel(Request $request, HistorialReportesService $reportes, ExportacionExcelService $excel): StreamedResponse
     {
         $filtros = $this->validar($request);
-        $movimientos = $reportes->consultar($filtros)->limit(1001)->get();
-        if ($movimientos->count() > 1000) {
-            throw ValidationException::withMessages(['exportacion' => 'El reporte supera 1.000 filas. Acota las fechas u otros filtros para exportarlo.']);
-        }
+        $movimientos = $reportes->consultar($filtros)->get();
         $producto = isset($filtros['producto']) ? DB::table('productos')->where('id', $filtros['producto'])->value('nombre') : null;
         $usuario = isset($filtros['usuario']) ? DB::table('users')->where('id', $filtros['usuario'])->value('name') : null;
         $archivo = $excel->crear($movimientos, $filtros, $producto, $usuario);

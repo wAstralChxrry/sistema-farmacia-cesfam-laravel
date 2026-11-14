@@ -18,10 +18,14 @@ class CarroParoController extends Controller
         $filters = $request->validate([
             'buscar' => ['nullable', 'string', 'max:120'],
             'estado' => ['nullable', 'in:todos,bajo,vencido,por_vencer,vigente'],
+            'carro' => ['nullable', 'in:todos,PARO,TRATAMIENTO'],
         ]);
         $today = today()->toDateString();
         $limit = today()->addDays(30)->toDateString();
         $query = DB::table('insumos_carro_paro');
+        if (in_array($filters['carro'] ?? 'todos', ['PARO', 'TRATAMIENTO'], true)) {
+            $query->where('tipo_carro', $filters['carro']);
+        }
         if (! empty($filters['buscar'])) {
             $query->where('nombre', 'like', '%'.$filters['buscar'].'%');
         }
@@ -62,6 +66,7 @@ class CarroParoController extends Controller
     public function crear(Request $request, CarroParoService $service): RedirectResponse
     {
         $data = $request->validate([
+            'tipo_carro' => ['nullable', 'in:PARO,TRATAMIENTO'],
             'nombre' => ['required', 'string', 'max:120'],
             'cantidad_actual' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'cantidad_minima' => ['required', 'integer', 'min:0', 'max:2147483647'],
@@ -69,7 +74,7 @@ class CarroParoController extends Controller
         ]);
         $service->crear($data, $request->user());
 
-        return redirect()->route('carro.index')->with('status', 'Insumo registrado en el Carro de Paro.');
+        return redirect()->route('carro.index')->with('status', 'Insumo registrado.');
     }
 
     public function reponer(int $id, Request $request, CarroParoService $service): RedirectResponse

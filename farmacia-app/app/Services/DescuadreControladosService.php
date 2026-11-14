@@ -7,13 +7,41 @@ use Illuminate\Support\Facades\DB;
 
 class DescuadreControladosService
 {
+    /** Registra una alerta por cada descuadre vigente y evita duplicarla en revisiones posteriores. */
+    public function revisar(): void
+    {
+        $productos = DB::table('libro_controlados')->distinct()->pluck('producto_id');
+
+        foreach ($productos as $productoId) {
+            DB::transaction(function () use ($productoId): void {
+                DB::table('productos')->where('id', $productoId)->lockForUpdate()->first();
+                $descuadre = $this->consultar((int) $productoId)->first();
+                $alertas = DB::table('alertas')->where('tipo', 'DESCUADRE_LIBRO')
+                    ->where('producto_id', $productoId)->where('estado', 'ACTIVA');
+                if (! $descuadre) {
+                    return;
+                }
+
+                $mensaje = 'El saldo del libro difiere del stock global. Revisa las entradas y movimientos posteriores; la comparación no determina la causa.';
+                if ($alertas->exists()) {
+                    $alertas->update(['mensaje' => $mensaje]);
+
+                    return;
+                }
+                DB::table('alertas')->insert(['tipo' => 'DESCUADRE_LIBRO', 'producto_id' => $productoId,
+                    'mensaje' => $mensaje, 'estado' => 'ACTIVA', 'fecha_generacion' => now()]);
+            }, 3);
+        }
+    }
+
     /** Compara el último saldo registrado por producto con sus existencias globales. */
-    public function consultar(): Collection
+    public function consultar(?int $productoId = null): Collection
     {
         $ultimos = DB::table('libro_controlados')->select('producto_id')->selectRaw('MAX(id) as id')->groupBy('producto_id');
 
         return DB::table('libro_controlados as libro')->joinSub($ultimos, 'ultimo', fn ($join) => $join->on('ultimo.id', '=', 'libro.id'))
             ->join('productos', 'productos.id', '=', 'libro.producto_id')
+            ->when($productoId !== null, fn ($query) => $query->where('libro.producto_id', $productoId))
             ->leftJoin('lotes', 'lotes.producto_id', '=', 'productos.id')
             ->leftJoin('existencias', 'existencias.lote_id', '=', 'lotes.id')
             ->select('productos.nombre as producto', 'libro.producto_id', 'libro.saldo_resultante as saldo_libro')

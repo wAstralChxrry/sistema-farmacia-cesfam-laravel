@@ -49,11 +49,11 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 
 El químico farmacéutico autoriza solicitudes pendientes con su contraseña; la autorización vuelve a comprobar receta, cuota, respaldo de tercero y disponibilidad FEFO. Las salidas controladas quedan en el libro y se corrigen mediante un nuevo asiento. El saldo inicial utiliza el stock global existente como referencia provisional y requiere conciliación histórica; las diferencias pueden deberse a recepciones posteriores. La boleta actual sigue siendo un comprobante simulado.
 
-El técnico puede registrar y reponer insumos del Carro de Paro y preparar unidosis desde stock vigente. Cada preparación conserva su lote y rótulo imprimible. Las solicitudes de medicamentos controlados esperan autorización del químico farmacéutico antes de descontar stock y registrar la salida en el libro.
+El técnico puede registrar y reponer insumos del Carro de Paro y del carro de tratamiento por separado, y preparar unidosis desde stock vigente. Cada preparación conserva su lote y rótulo imprimible. Las solicitudes de medicamentos controlados esperan autorización del químico farmacéutico antes de descontar stock y registrar la salida en el libro.
 
-Los pedidos y las alertas usan el mismo porcentaje crítico y stock máximo configurados por establecimiento y producto. El stock disponible excluye los lotes que vencen en los próximos 30 días. Los pedidos pendientes reducen la cantidad propuesta, pero no sustituyen el stock disponible ni eliminan la alerta. El plazo del aviso de vencimiento se configura por establecimiento. Una alerta resuelta no vuelve a generarse mientras continúe la misma condición; si se supera y vuelve a ocurrir, se crea una nueva alerta.
+Los pedidos y las alertas consideran el stock mínimo y las existencias vigentes de cada establecimiento; el máximo y el porcentaje crítico son opcionales. Como criterio provisional sujeto a validación de la profesora, la propuesta utiliza el mayor valor entre mínimo, consumo de los últimos 30 días y máximo configurado, y descuenta el stock vigente y los pedidos pendientes. El informe pide considerar el consumo, pero no especifica esta fórmula. El plazo del aviso de vencimiento se configura por establecimiento.
 
-Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler`, que debe mantenerse activo para la revisión diaria. Fuera de Docker se debe configurar el programador de Laravel en el servidor. El administrador también puede ejecutar una revisión desde la pantalla de alertas.
+Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler`, que debe mantenerse activo para la revisión diaria de alertas y descuadres del libro. Un descuadre es una señal para investigar, no identifica su causa por sí solo. Fuera de Docker se debe configurar el programador de Laravel en el servidor. El administrador también puede ejecutar una revisión desde la pantalla de alertas.
 
 ## Cómo está organizado
 
@@ -64,6 +64,8 @@ Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler
 │                                      Contexto y requisitos consolidados
 └── .agents/skills/                    Guías locales del proyecto
 ```
+
+Los reportes exportan PDF y Excel sin el límite anterior de 1.000 filas; ambos se generan en memoria y falta medir su rendimiento con volúmenes grandes. La aceptación funcional y las pruebas de seguridad, rendimiento y compatibilidad siguen pendientes.
 
 Consulta el [contexto completo](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md) y el informe Eva 2 para los requisitos, diagramas y diseño aprobado. La aplicación y la base local aún no están desplegadas en AWS.
 
