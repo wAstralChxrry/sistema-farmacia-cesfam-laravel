@@ -44,6 +44,7 @@
                         'dispensing' => 'mostrador.index',
                         'third-party' => 'terceros.index',
                         'orders' => 'pedidos.index',
+                        'reports' => 'reportes.index',
                         'alerts' => 'alertas.index',
                         'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',
