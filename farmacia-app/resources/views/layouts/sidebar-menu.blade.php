@@ -30,6 +30,7 @@
                 'crash-cart' => 'carro.index',
                 'alerts' => 'alertas.index',
                 'orders' => 'pedidos.index',
+                'reports' => 'reportes.index',
                 'shipments' => 'remesas.index',
                 'controlled-ledger' => 'controlled-ledger.index',
                 default => null,
@@ -38,6 +39,7 @@
             $moduleSelected = $moduleIsActive && match ($module['key']) {
                 'users' => request()->routeIs('users.*'),
                 'orders' => request()->routeIs('pedidos.*'),
+                'reports' => request()->routeIs('reportes.*'),
                 'dispensing' => request()->routeIs('mostrador.*'),
                 'authorizations' => request()->routeIs('controlados.pendientes', 'controlados.detalle'),
                 'shipments' => request()->routeIs('remesas.*'),

@@ -32,7 +32,7 @@ enum UserRole: string
                 ['key' => 'orders', 'label' => 'Pedidos', 'active' => true],
                 ['key' => 'alerts', 'label' => 'Alertas', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
-                ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
+                ['key' => 'reports', 'label' => 'Reportes', 'active' => true],
                 ['key' => 'audit', 'label' => 'Auditoría', 'active' => false],
             ],
             'vendedor' => [
@@ -51,7 +51,7 @@ enum UserRole: string
                 ['key' => 'authorizations', 'label' => 'Autorizaciones', 'active' => true],
                 ['key' => 'controlled-ledger', 'label' => 'Libro de controlados', 'active' => true],
                 ['key' => 'crash-cart', 'label' => 'Carro de Paro y unidosis', 'active' => true],
-                ['key' => 'reports', 'label' => 'Reportes', 'active' => false],
+                ['key' => 'reports', 'label' => 'Reportes', 'active' => true],
             ],
         ];
 

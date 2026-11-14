@@ -8,6 +8,7 @@
     </x-slot>
 
     @if ($role === \App\Enums\UserRole::Administrador)
+        @include('dashboard.indicadores', ['datos' => $indicadores])
         <section aria-label="Resumen de usuarios" class="mb-8 grid gap-4 sm:grid-cols-2">
             <article class="rounded-xl border border-[#CBD5E1] bg-white p-5 shadow-sm">
                 <p class="text-sm font-medium text-[#64748B]">Cuentas activas</p>
@@ -45,6 +46,8 @@
                         'third-party' => 'terceros.index',
                         'crash-cart' => 'carro.index',
                         'orders' => 'pedidos.index',
+                        'reports' => 'reportes.index',
+                        'alerts' => 'alertas.index',
                         'shipments' => 'remesas.index',
                         'controlled-ledger' => 'controlled-ledger.index',
                         default => null,

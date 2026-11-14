@@ -10,6 +10,7 @@ use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\MostradorController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\RemesaController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,11 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::put('/alertas/establecimientos/{id}', [AlertaController::class, 'configurar'])->whereNumber('id')->name('alertas.configurar');
     });
     Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.acceder')->name('dashboard');
+    Route::middleware('role:administrador,quimico_farmaceutico')->group(function (): void {
+        Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+        Route::get('/reportes/pdf', [ReporteController::class, 'pdf'])->name('reportes.pdf');
+        Route::get('/reportes/excel', [ReporteController::class, 'excel'])->name('reportes.excel');
+    });
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
 
     Route::middleware(['role:vendedor,tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->group(function (): void {

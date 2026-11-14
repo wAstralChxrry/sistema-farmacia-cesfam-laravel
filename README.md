@@ -44,7 +44,8 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 | HU-08 | Autorización farmacéutica y libro de controlados | Implementación en revisión; aceptación funcional pendiente |
 | HU-09 | Entrega a terceros | Implementación inicial; aceptación funcional pendiente |
 | HU-10 | Carro de Paro y preparación de unidosis | Implementada; aceptación funcional pendiente |
-| HU-11 y HU-12 | Dashboard e historiales/reportes | Pendientes |
+| HU-11 | Dashboard administrativo | Integrada; revisión funcional pendiente |
+| HU-12 | Historiales y exportación de reportes | Integrada; revisión funcional pendiente |
 
 El químico farmacéutico autoriza solicitudes pendientes con su contraseña; la autorización vuelve a comprobar receta, cuota, respaldo de tercero y disponibilidad FEFO. Las salidas controladas quedan en el libro y se corrigen mediante un nuevo asiento. El saldo inicial utiliza el stock global existente como referencia provisional y requiere conciliación histórica; las diferencias pueden deberse a recepciones posteriores. La boleta actual sigue siendo un comprobante simulado.
 
