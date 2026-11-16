@@ -8,7 +8,8 @@ Requisitos: Docker Engine en WSL 2 o Docker Desktop con Compose. Ejecuta estos c
 
 ```bash
 cp .env.example .env
-docker compose up -d --build
+docker compose up -d --build app
+docker compose up -d
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
@@ -58,7 +59,7 @@ docker compose cp ./public/build/. app:/var/www/html/public/build/
 
 Para detener los servicios, ejecuta `docker compose down`. No agregues `-v`: esa opción borra los volúmenes, incluida la base de datos.
 
-La imagen configura PHP con 512 MB por proceso para la exportación PDF. Si ya estaba construida antes de este cambio, reconstruye la imagen con `docker compose up -d --build` para aplicar la configuración. Esto no elimina los volúmenes de datos. El PDF se limita a 1.000 filas; ajusta los filtros para reportes mayores. Es necesario medir el uso de memoria y el rendimiento con varios usuarios antes de desplegar.
+La imagen configura PHP con 512 MB por proceso para la exportación PDF. Si ya estaba construida antes de este cambio, reconstruye la imagen con `docker compose up -d --build` para aplicar la configuración. Esto no elimina los volúmenes de datos. El PDF se limita a 1.000 filas; ajusta los filtros para reportes mayores. Queda pendiente medir el uso de memoria y el rendimiento con varios usuarios en AWS.
 
 ## Mapa del código
 
@@ -119,9 +120,9 @@ El archivo SQL incluye las migraciones, roles y permisos vigentes al generarlo. 
 
 El MER del informe usa `usuarios` y `auditoria_log`; el código conserva los nombres Laravel `users` y `audit_events`. También existen diferencias de nombres y longitudes de campos. Los disparadores del libro impiden `UPDATE` y `DELETE`, pero requieren privilegios apropiados y no reemplazan la seguridad de la base.
 
-AWS todavía no está desplegado ni validado. La preparación y sus comprobaciones pendientes están en [Preparación para AWS](PREPARACION-AWS.md). Antes de usar el SQL en RDS deben revisarse la versión, los permisos y la configuración necesaria para los disparadores.
+La demo en AWS usa RDS y migraciones; la configuración y sus límites están en [Preparación para AWS](PREPARACION-AWS.md). No importes el SQL sobre una base con tablas existentes.
 
-Las respuestas de la aplicación incluyen protección contra inserción en marcos y `nosniff`. La CSP usa un nonce para los scripts de las vistas; conserva `unsafe-eval` y estilos en línea por compatibilidad con Alpine, por lo que aún requiere endurecimiento. La configuración PHP y Nginx oculta la versión de PHP al reconstruir la imagen. Antes del despliegue deben verificarse HTTPS, cookies seguras, cabeceras y la política CSP en la configuración real del proxy.
+Las respuestas de la aplicación incluyen protección contra inserción en marcos y `nosniff`. La CSP usa un nonce para los scripts de las vistas; conserva `unsafe-eval` y estilos en línea por compatibilidad con Alpine, por lo que aún requiere endurecimiento. La configuración PHP y Nginx oculta la versión de PHP al reconstruir la imagen. En la demo se observaron HTTPS y cookies seguras; queda pendiente una revisión integral de la CSP y la configuración del proxy.
 
 Los respaldos de terceros usan `TERCEROS_DISK=local` por defecto. Para archivos nuevos en AWS se puede configurar `TERCEROS_DISK=s3` junto con un bucket privado, IAM de mínimo privilegio y cifrado. Cada registro conserva su disco: cambiar la configuración no traslada los archivos locales existentes. Deben migrarse y verificarse por separado. El `compose.yaml` es solo para desarrollo y no debe usarse directamente como configuración de producción en EC2.
 
@@ -138,9 +139,9 @@ Las pruebas usan una base aislada; no las apuntes a una base con datos de trabaj
 ..\.tools\composer.cmd audit --no-interaction
 ```
 
-La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión aislada más reciente aprobó 151 pruebas y 1.177 aserciones. Las pruebas automatizadas no sustituyen las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
+La suite usa SQLite en memoria en `phpunit.xml`. En Docker deben sobrescribirse explícitamente las variables de base de datos y ajustar la memoria para PDF; consulta el comando comprobado en la [guía de pruebas](../GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md). Las pruebas automatizadas no sustituyen las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
 
-Una prueba aislada con MySQL y 20 clientes durante un minuto completó 266 dispensaciones sin errores, con p95 de 851 ms; se comprobaron stock, cuota y comprobantes. ZAP analizó pasivamente 21 vistas autenticadas de los cuatro roles. Los resultados y sus límites están en la guía de AWS. Siguen pendientes la medición en AWS, el análisis activo autenticado y la comprobación en Chrome, Edge y Firefox.
+Una prueba aislada con MySQL y 20 clientes durante un minuto completó 266 dispensaciones sin errores, con p95 de 851 ms; se comprobaron stock, cuota y comprobantes. ZAP analizó pasivamente 21 vistas autenticadas de los cuatro roles. Los resultados y sus límites están en la [matriz de resultados](RESULTADOS-DE-PRUEBAS.md). Siguen pendientes la medición en AWS, el análisis activo autenticado y la comprobación en Chrome, Edge y Firefox.
 
 En la revisión del 14 de noviembre de 2026, `composer audit --locked` informó el aviso de baja gravedad `GHSA-63hm-g96r-2m2q` para la versión instalada de Laravel. La actualización requiere verificarse antes de aplicarla; no se debe interpretar el resultado de las pruebas como una auditoría de seguridad completa.
 

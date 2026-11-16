@@ -1,5 +1,7 @@
 # Pruebas locales con ZAP y k6
 
+> **Estado:** procedimiento para una copia aislada. Los resultados históricos y sus límites se describen en [Seguimiento de pruebas](farmacia-app/RESULTADOS-DE-PRUEBAS.md). En esta revisión no se ejecutaron el escaneo activo autenticado de ZAP ni el procedimiento completo de k6; los pasos de esas secciones quedan pendientes de verificar. La evidencia de AWS de esta sesión está en el [contexto del proyecto](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md).
+
 Esta guía usa una **copia temporal**, otra base de datos y el puerto `8011`. La aplicación habitual sigue en `8010`. Los ataques de ZAP y las dispensaciones de k6 pueden modificar datos: no los apuntes a tu base de trabajo, a AWS ni a otro sistema.
 
 El informe pide, entre otros puntos, **20 usuarios y 95 % de respuestas bajo 3 segundos** (CP-13), y revisar ZAP sin hallazgos altos o críticos confirmados (CP-18). Una prueba aislada ayuda a encontrar problemas; no demuestra el rendimiento de EC2/RDS ni reemplaza la revisión manual de permisos.
@@ -12,9 +14,10 @@ Abre **Ubuntu/WSL**. Los comandos siguientes se ejecutan allí, no en PowerShell
 docker compose version
 docker image inspect cesfam-farmacia-app mysql:8.4 nginx:1.28-alpine >/dev/null && echo 'Imágenes disponibles'
 docker ps -a --filter label=com.docker.compose.project=cesfam-pruebas
+docker volume ls --filter label=com.docker.compose.project=cesfam-pruebas
 ```
 
-La configuración usa `!override`, disponible desde Docker Compose 2.24.4. Si falta una imagen o ya existe un proyecto `cesfam-pruebas`, detente y revísalo; no borres contenedores ni volúmenes existentes. [Referencia de Docker](https://docs.docker.com/reference/compose-file/merge/).
+La configuración usa `!override`, disponible desde Docker Compose 2.24.4. Si falta una imagen o ya existen contenedores o volúmenes del proyecto `cesfam-pruebas`, detente: usa otro nombre de proyecto en todos los comandos o revisa esos recursos antes de continuar. No borres contenedores ni volúmenes existentes. [Referencia de Docker](https://docs.docker.com/reference/compose-file/merge/).
 
 Desde Ubuntu, copia los archivos actuales sin `.env`, dependencias, archivos de almacenamiento ni perfiles locales:
 
@@ -33,7 +36,7 @@ cp "$origen/.env.example" "$pruebas/.env"
 cd "$pruebas"
 ```
 
-Conserva abierta esta terminal: `$pruebas` indica la ubicación de esa copia. Crea el archivo que cambia los puertos y usa una red interna:
+Conserva abierta esta terminal: `$pruebas` indica la ubicación de esa copia. Crea el archivo que cambia los puertos y conecta la web a una segunda red para publicar el puerto local. La aplicación y MySQL permanecen en la red interna; el contenedor web tiene salida de red, así que limita ZAP al destino indicado:
 
 ```bash
 cat > compose.pruebas.yaml <<'YAML'
@@ -49,11 +52,13 @@ services:
   web:
     ports: !override
       - "127.0.0.1:8011:80"
+    networks: [default, acceso_local]
   db:
     ports: !override []
 networks:
   default:
     internal: true
+  acceso_local: {}
 YAML
 ```
 
@@ -65,9 +70,10 @@ docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml config 
 docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml config | grep -A8 'ports:'
 ```
 
-Si `ss` muestra una conexión en escucha en `8011`, libera ese puerto o adapta la guía y el script antes de continuar. Levanta la copia sin reconstruir ni descargar imágenes y crea su base ficticia:
+Si `ss` muestra una conexión en escucha en `8011`, libera ese puerto o adapta la guía y el script antes de continuar. Levanta primero la aplicación para preparar el volumen de dependencias; después inicia los demás servicios. Así se evita una carrera al crear el volumen compartido. Usa imágenes ya existentes y crea la base ficticia:
 
 ```bash
+docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml up -d --no-build --pull never app
 docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml up -d --no-build --pull never
 docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml exec app php artisan key:generate --no-interaction
 docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml exec app php artisan migrate --force --no-interaction
@@ -77,13 +83,22 @@ docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml exec ap
 
 Abre `http://127.0.0.1:8011/login` y prueba una cuenta de [Usuarios de prueba](USUARIOS%20DE%20PRUEBA.md). Si no carga, no ejecutes los escaneos. La copia tiene su propia clave, base y volúmenes; no contiene los datos de tu aplicación habitual.
 
+## Comprobación automatizada de la aplicación
+
+En la copia aislada preparada arriba, ejecuta PHPUnit con SQLite en memoria y la memoria necesaria para las pruebas de PDF. Las variables explícitas evitan que Compose use MySQL para esta suite:
+
+```bash
+docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml exec -T \
+  -e APP_ENV=testing -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+  -e DB_URL= -e SESSION_DRIVER=array -e CACHE_STORE=array -e QUEUE_CONNECTION=sync \
+  app php -d memory_limit=512M vendor/bin/phpunit
+```
+
+En la revisión de documentación del 16 de noviembre de 2026, la suite pasó **151 pruebas y 1.177 comprobaciones** en esta copia. También se comprobaron las migraciones MySQL, la carga de usuarios y muestras, y la respuesta HTTP del login. Se usaron imágenes existentes; no se verificó una construcción desde cero. Estos resultados no equivalen a una prueba de carga en AWS.
+
 ## 2. Revisar seguridad con ZAP
 
-1. En **PowerShell**, desde `C:\PROYECTO INTEGRADO 4 SEMESTRE\Eva 3`, inicia ZAP con:
-
-   ```powershell
-   .\.tools\zap\zap-local.cmd
-   ```
+1. Abre la instalación de OWASP ZAP que tengas preparada para pruebas. Usa un directorio de trabajo separado del proyecto.
 
 2. Elige no persistir la sesión si solo harás esta revisión. En **Quick Start → Manual Explore**, escribe `http://127.0.0.1:8011` y abre el navegador desde ZAP.
 3. En ese navegador inicia sesión con una cuenta ficticia y recorre Mostrador y los módulos permitidos. El análisis pasivo revisa las respuestas que pasan por ZAP. Espera a que termine la cola de análisis y revisa **Alerts**.
