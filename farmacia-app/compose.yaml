@@ -5,6 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: app
     working_dir: /var/www/html
     environment:
       APP_ENV: local

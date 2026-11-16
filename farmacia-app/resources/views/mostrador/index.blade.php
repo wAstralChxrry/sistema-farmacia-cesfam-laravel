@@ -34,6 +34,26 @@
         </section>
 
         @if ($paciente)
+            <section class="rounded-xl border border-[#CBD5E1] bg-white p-5" aria-label="Medicamentos prescritos">
+                <h2 class="text-lg font-semibold">Medicamentos prescritos</h2>
+                <p class="mt-1 text-sm text-[#475569]">El detalle debe coincidir con la receta antes de dispensar.</p>
+                @foreach ($recetas as $receta)
+                    <div class="mt-4 border-t border-[#CBD5E1] pt-4 text-sm">
+                        <p class="font-semibold">Receta {{ $receta->numero }}</p>
+                        @if ($detalleRecetas->has($receta->id))
+                            <ul class="mt-2 list-disc pl-5">@foreach ($detalleRecetas[$receta->id] as $item)<li>{{ $item->nombre }} {{ $item->concentracion }}</li>@endforeach</ul>
+                        @elseif (auth()->user()->role !== \App\Enums\UserRole::Vendedor)
+                            <p class="mt-2">Registra todos los medicamentos que figuran en la receta. Una vez guardados no se pueden modificar aquí.</p>
+                            <form method="POST" action="{{ route('mostrador.receta.productos', $receta->id) }}" class="mt-3 space-y-2">@csrf
+                                <fieldset><legend class="font-medium">Medicamentos de la receta</legend>@foreach ($productos as $producto)<label class="mt-2 block"><input type="checkbox" name="productos[]" value="{{ $producto->id }}"> {{ $producto->nombre }} {{ $producto->concentracion }}</label>@endforeach</fieldset>
+                                <button class="min-h-11 rounded-lg bg-[#0F6CBD] px-4 font-semibold text-white">Guardar detalle</button>
+                            </form>
+                        @else
+                            <p class="mt-2">Detalle pendiente. Solicita su registro a un técnico o químico farmacéutico.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </section>
             <section aria-labelledby="cuotas-titulo" class="overflow-x-auto rounded-xl border border-[#CBD5E1] bg-white" tabindex="0">
                 <div class="p-5"><h2 id="cuotas-titulo" class="text-lg font-semibold text-[#0F172A]">Programas y cuotas</h2><p class="mt-1 text-sm text-[#475569]">Consulta el saldo de cada producto antes de agregarlo.</p></div>
                 <table class="w-full min-w-[580px] text-left text-sm">

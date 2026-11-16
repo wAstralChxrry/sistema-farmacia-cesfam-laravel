@@ -87,7 +87,7 @@
         </tbody></table></div>
     </details>
 </section>
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     let actualizandoIndicadores = false;
     const actualizarIndicadores = async () => {
         if (document.hidden || actualizandoIndicadores) return;

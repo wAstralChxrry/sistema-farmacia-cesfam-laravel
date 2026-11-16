@@ -38,3 +38,7 @@ RUN composer install --no-interaction --prefer-dist --no-progress \
 COPY --from=frontend --chown=www-data:www-data /src/public/build /var/www/html/public/build
 
 EXPOSE 9000
+
+FROM nginx:1.28-alpine AS web
+COPY --from=app /var/www/html/public /var/www/html/public
+COPY docker/nginx/ec2.conf /etc/nginx/conf.d/default.conf

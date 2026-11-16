@@ -1,0 +1,55 @@
+name: cesfam-ec2
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+    env_file:
+      - ${CESFAM_ENV_FILE:?Indica la ruta del archivo de configuración privado}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      TERCEROS_DISK: s3
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_ENCRYPT: "true"
+      MYSQL_ATTR_SSL_CA: /run/cesfam/rds-ca.pem
+      LOG_CHANNEL: stderr
+    volumes:
+      - type: bind
+        source: ${CESFAM_RDS_CA_FILE:?Indica la ruta del certificado CA de RDS}
+        target: /run/cesfam/rds-ca.pem
+        read_only: true
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      target: app
+    env_file:
+      - ${CESFAM_ENV_FILE:?Indica la ruta del archivo de configuración privado}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      TERCEROS_DISK: s3
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_ENCRYPT: "true"
+      MYSQL_ATTR_SSL_CA: /run/cesfam/rds-ca.pem
+      LOG_CHANNEL: stderr
+    volumes:
+      - type: bind
+        source: ${CESFAM_RDS_CA_FILE:?Indica la ruta del certificado CA de RDS}
+        target: /run/cesfam/rds-ca.pem
+        read_only: true
+    command: php artisan schedule:work
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - app
+    restart: unless-stopped

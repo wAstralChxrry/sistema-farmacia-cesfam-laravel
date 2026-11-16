@@ -19,6 +19,77 @@ class Hu08ServiciosTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_saldo_insuficiente_guarda_una_sola_alerta_despues_del_rollback(): void
+    {
+        $tech = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        [$id, $producto, $lote] = $this->pendiente($tech);
+        DB::table('libro_controlados')->insert(['tipo' => 'SALIDA', 'producto_id' => $producto, 'lote_id' => $lote, 'qf_usuario_id' => $qf->id, 'cantidad' => 1, 'saldo_resultante' => 0, 'fecha_hora' => now()]);
+        for ($i = 0; $i < 2; $i++) {
+            try {
+                app(AutorizacionControladosService::class)->autorizar($id, $qf, 'clave-prueba-segura');
+                $this->fail('No debe autorizar con saldo insuficiente.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('stock', $e->errors());
+            }
+        }
+        $this->assertSame(1, DB::table('alertas')->where('tipo', 'DESCUADRE_LIBRO')->where('producto_id', $producto)->where('estado', 'ACTIVA')->count());
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lote, 'cantidad' => 10]);
+        $this->assertDatabaseHas('dispensaciones', ['id' => $id, 'estado' => 'PENDIENTE_AUTORIZACION']);
+    }
+
+    public function test_autorizacion_rechaza_cambio_de_productos_prescritos(): void
+    {
+        $tech = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        [$id, $producto, $lote] = $this->pendiente($tech);
+        DB::table('receta_productos')->where('producto_id', $producto)->delete();
+        try {
+            app(AutorizacionControladosService::class)->autorizar($id, $qf, 'clave-prueba-segura');
+            $this->fail('La receta cambió y no debe autorizarse.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('receta', $e->errors());
+        }
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lote, 'cantidad' => 10]);
+        $this->assertDatabaseHas('dispensaciones', ['id' => $id, 'estado' => 'PENDIENTE_AUTORIZACION']);
+    }
+
+    public function test_apertura_exige_stock_confirmado_y_conserva_registro(): void
+    {
+        $tech = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        [$id, $producto] = $this->pendiente($tech);
+        $servicio = app(LibroControladosService::class);
+        try {
+            $servicio->abrir($producto, 9, 'Conteo de prueba', $qf, 'clave-prueba-segura');
+            $this->fail('Debe rechazar saldos que no coinciden.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('saldo', $e->errors());
+        }
+        $servicio->abrir($producto, 10, 'Conteo de prueba', $qf, 'clave-prueba-segura');
+        $this->assertDatabaseHas('controlados_aperturas', ['producto_id' => $producto, 'saldo_inicial' => 10, 'qf_usuario_id' => $qf->id]);
+        DB::table('existencias')->update(['cantidad' => 11]);
+        app(\App\Services\DescuadreControladosService::class)->revisar();
+        $this->assertDatabaseHas('alertas', ['producto_id' => $producto, 'tipo' => 'DESCUADRE_LIBRO']);
+        DB::table('existencias')->update(['cantidad' => 10]);
+        app(AutorizacionControladosService::class)->autorizar($id, $qf, 'clave-prueba-segura');
+        $this->assertDatabaseHas('libro_controlados', ['producto_id' => $producto, 'saldo_resultante' => 7]);
+        $this->expectException(QueryException::class);
+        DB::table('controlados_aperturas')->where('producto_id', $producto)->delete();
+    }
+
+    public function test_salida_conserva_descuadre_existente_en_vez_de_reemplazar_saldo(): void
+    {
+        $tech = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        [$id, $product, $lot] = $this->pendiente($tech);
+        DB::table('libro_controlados')->insert(['tipo' => 'SALIDA', 'producto_id' => $product, 'lote_id' => $lot, 'qf_usuario_id' => $qf->id, 'cantidad' => 1, 'saldo_resultante' => 8, 'fecha_hora' => now()]);
+        app(AutorizacionControladosService::class)->autorizar($id, $qf, 'clave-prueba-segura');
+        $this->assertDatabaseHas('libro_controlados', ['producto_id' => $product, 'cantidad' => 3, 'saldo_resultante' => 5]);
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lot, 'cantidad' => 7]);
+        $this->assertDatabaseHas('alertas', ['tipo' => 'DESCUADRE_LIBRO', 'producto_id' => $product]);
+    }
+
     private function pendiente(User $technician, bool $controlled = true): array
     {
         $category = DB::table('categorias')->insertGetId(['nombre' => 'Prueba HU08']);
@@ -28,6 +99,7 @@ class Hu08ServiciosTest extends TestCase
         $program = DB::table('programas_salud')->insertGetId(['codigo' => 'GES', 'nombre' => 'GES']);
         DB::table('cuotas_paciente')->insert(['paciente_id' => $patient, 'programa_id' => $program, 'producto_id' => $product, 'periodo' => now()->format('Y-m'), 'cantidad_mensual' => 10, 'cantidad_usada' => 0]);
         $recipe = DB::table('recetas')->insertGetId(['numero' => 'HU08', 'paciente_id' => $patient, 'prescriptor' => 'Prueba', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(30)->toDateString()]);
+        DB::table('receta_productos')->insert(['receta_id' => $recipe, 'producto_id' => $product]);
         $lot = DB::table('lotes')->insertGetId(['producto_id' => $product, 'numero_lote' => 'HU08', 'fecha_vencimiento' => today()->addDays(30)->toDateString()]);
         DB::table('existencias')->insert(['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'VITRINA', 'cantidad' => 10]);
         $id = app(DispensacionService::class)->registrar(['solicitud_id' => (string) Str::uuid(), 'paciente_id' => $patient, 'receta_id' => $recipe, 'establecimiento_id' => $site, 'lineas' => [['producto_id' => $product, 'programa_id' => $program, 'cantidad' => 3]]], $technician);

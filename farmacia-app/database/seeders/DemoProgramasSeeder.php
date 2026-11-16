@@ -34,7 +34,8 @@ class DemoProgramasSeeder extends Seeder
                     ?? DB::table('programas_salud')->insertGetId(['codigo' => $muestra['codigo'], 'nombre' => $muestra['codigo']]);
                 $paciente = DB::table('pacientes')->insertGetId(['rut' => $muestra['rut'], 'nombre' => $muestra['nombre'], 'telefono' => '000000000']);
                 DB::table('cuotas_paciente')->insert(['paciente_id' => $paciente, 'programa_id' => $programa, 'producto_id' => $producto, 'cantidad_mensual' => 10, 'cantidad_usada' => 0, 'periodo' => now()->format('Y-m')]);
-                DB::table('recetas')->insert(['numero' => $muestra['receta'], 'paciente_id' => $paciente, 'prescriptor' => 'Profesional de muestra', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(90)->toDateString()]);
+                $receta = DB::table('recetas')->insertGetId(['numero' => $muestra['receta'], 'paciente_id' => $paciente, 'prescriptor' => 'Profesional de muestra', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(90)->toDateString()]);
+                DB::table('receta_productos')->insert(['receta_id' => $receta, 'producto_id' => $producto]);
             }
         });
 

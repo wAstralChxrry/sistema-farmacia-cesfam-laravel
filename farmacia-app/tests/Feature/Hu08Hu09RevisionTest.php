@@ -19,6 +19,39 @@ class Hu08Hu09RevisionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_respaldo_configurado_en_s3_se_consulta_y_autoriza_sin_exponerlo_publicamente(): void
+    {
+        config(['dispensacion.disco_respaldos' => 's3']);
+        Storage::fake('s3');
+        $tecnico = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $datos = $this->datos();
+        DB::table('recetas')->where('id', $datos['receta_id'])->update(['tipo' => 'RETENCION']);
+        $datos['tercero']['documento'] = UploadedFile::fake()->createWithContent('respaldo.pdf', '%PDF-1.4 prueba');
+        $this->actingAs($tecnico)->post('/mostrador', $datos)->assertSessionHasNoErrors()->assertRedirect();
+        $tercero = DB::table('terceros_retiro')->first();
+        $this->assertSame('s3', $tercero->documento_disco);
+        Storage::disk('s3')->assertExists($tercero->documento_ruta);
+        $this->get('/mostrador/'.$tercero->dispensacion_id.'/documento-tercero')->assertOk();
+        $vendedor = User::factory()->create(['role' => UserRole::Vendedor]);
+        $this->actingAs($vendedor)->get('/mostrador/'.$tercero->dispensacion_id.'/documento-tercero')->assertForbidden();
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        app(AutorizacionControladosService::class)->autorizar($tercero->dispensacion_id, $qf, 'clave-prueba-segura');
+        $this->assertDatabaseHas('dispensaciones', ['id' => $tercero->dispensacion_id, 'estado' => 'CONFIRMADA']);
+    }
+
+    public function test_respaldo_en_s3_se_elimina_si_la_dispensacion_falla(): void
+    {
+        config(['dispensacion.disco_respaldos' => 's3']);
+        Storage::fake('s3');
+        $tecnico = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $datos = $this->datos();
+        $datos['receta_id'] = 999999;
+        $datos['tercero']['documento'] = UploadedFile::fake()->createWithContent('respaldo.pdf', '%PDF-1.4 prueba');
+        $this->actingAs($tecnico)->post('/mostrador', $datos)->assertSessionHasErrors();
+        $this->assertSame([], Storage::disk('s3')->allFiles('terceros-respaldos'));
+        $this->assertDatabaseCount('terceros_retiro', 0);
+    }
+
     private function datos(): array
     {
         $this->seed(DemoMostradorSeeder::class);

@@ -34,7 +34,8 @@ class UnidosisService
     {
         app(AutorizacionControladosService::class)->autenticar($qf, $password);
 
-        return DB::transaction(function () use ($id, $qf): array {
+        try {
+            return DB::transaction(function () use ($id, $qf): array {
             $actor = User::query()->whereKey($qf->id)->lockForUpdate()->first();
             if (! $actor || ! $actor->is_active || $actor->role !== UserRole::QuimicoFarmaceutico || ! $actor->hasPermission('controlados.autorizar') || ! hash_equals($qf->password, $actor->password)) {
                 abort(403);
@@ -53,7 +54,16 @@ class UnidosisService
             app(AuditLogger::class)->record('unidosis.autorizada', details: ['solicitud_id' => $id], actor: $actor, entity: 'unidosis_controladas_solicitudes', entityId: $id);
 
             return $ids;
-        }, 3);
+            }, 3);
+        } catch (ValidationException $exception) {
+            if (in_array('El saldo del libro es insuficiente. Revisa y concilia el descuadre antes de autorizar.', $exception->errors()['stock'] ?? [], true)) {
+                $producto = DB::table('unidosis_controladas_solicitudes')->where('id', $id)->value('producto_id');
+                if ($producto !== null) {
+                    app(DescuadreControladosService::class)->revisar((int) $producto);
+                }
+            }
+            throw $exception;
+        }
     }
 
     private function procesar(array $data, User $usuario, ?User $qf = null): array
@@ -128,8 +138,14 @@ class UnidosisService
             if ($producto->controlado) {
                 $saldo = (int) DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')->where('lotes.producto_id', $producto->id)->orderBy('existencias.lote_id')->orderBy('existencias.establecimiento_id')->orderBy('existencias.ubicacion')->lockForUpdate()->get(['existencias.cantidad'])->sum('cantidad');
                 $anteriorLibro = DB::table('libro_controlados')->where('producto_id', $producto->id)->orderByDesc('id')->lockForUpdate()->first();
-                if ($anteriorLibro && (int) $anteriorLibro->saldo_resultante !== $saldo) {
+                $apertura = DB::table('controlados_aperturas')->where('producto_id', $producto->id)->value('saldo_inicial');
+                $saldoLibro = $anteriorLibro ? (int) $anteriorLibro->saldo_resultante : ($apertura !== null ? (int) $apertura : $saldo);
+                if ($saldoLibro !== $saldo) {
                     DB::table('alertas')->insert(['tipo' => 'DESCUADRE_LIBRO', 'producto_id' => $producto->id, 'mensaje' => 'El saldo del libro difiere del stock global. Revisa las entradas y movimientos posteriores; la comparación no determina la causa.', 'estado' => 'ACTIVA', 'fecha_generacion' => now()]);
+                }
+                $saldo = $saldoLibro;
+                if ($saldo < (int) $data['cantidad']) {
+                    throw ValidationException::withMessages(['stock' => 'El saldo del libro es insuficiente. Revisa y concilia el descuadre antes de autorizar.']);
                 }
             }
             $preparacionId = DB::table('unidosis_preparaciones')->insertGetId(['solicitud_id' => $data['solicitud_id'], 'usuario_id' => $actor->id, 'huella' => $huella, 'created_at' => now()]);
