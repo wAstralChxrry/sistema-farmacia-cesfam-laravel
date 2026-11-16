@@ -46,7 +46,7 @@ Esta evidencia describe una demo académica, no garantiza disponibilidad permane
 
 - Comprobar los flujos pendientes de la tabla en AWS y registrar resultados, especialmente controlados, remesas y unidosis.
 - Observar la ejecución programada de alertas y verificar que el laboratorio siga activo.
-- Repetir las pruebas de carga en AWS y ampliar la revisión de seguridad y compatibilidad. La guía y sus resultados están en [pruebas de seguridad y carga](GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md).
+- La prueba de carga en AWS no se realizó. Para la demo se cerró ZAP con el alcance probado y se descartaron las pruebas en Chrome, Edge y Firefox. Los detalles están en [resultados de pruebas](farmacia-app/RESULTADOS-DE-PRUEBAS.md).
 - Mantener separados los privilegios de operación y de migración de base de datos; revisar restauraciones completas, seguridad y costos antes de cualquier uso distinto de la demo.
 
 ## Dónde buscar

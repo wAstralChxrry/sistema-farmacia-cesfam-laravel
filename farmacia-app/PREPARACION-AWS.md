@@ -52,20 +52,12 @@ El archivo `docker/nginx/proxy-https.example.conf` muestra un proxy Nginx en la 
 ## Comprobaciones pendientes
 
 - Completar los flujos pendientes en AWS y probar una restauración integral de la aplicación; las pruebas puntuales de RDS y S3 están registradas en el contexto.
-- Observar la ejecución programada de alertas y la renovación automática real del certificado. Repetir la prueba de carga sobre el entorno de AWS y ampliar la revisión ZAP a los flujos que modifican datos, además de comprobar Chrome, Edge y Firefox.
+- La ejecución programada de alertas y las pruebas de carga en AWS no se observaron. Para la demo, el equipo decidió cerrar la revisión de ZAP con el alcance registrado y descartar las pruebas en Chrome, Edge y Firefox; estas no se consideran realizadas. La renovación automática del certificado tampoco se observó, aunque sí se verificó una renovación manual.
 - Revisar la CSP: aún permite `unsafe-eval` y estilos en línea por Alpine. Validar la configuración de seguridad final del proxy.
 - El comprobante es simulado, no una boleta electrónica de proveedor. El aviso de seguridad de Laravel sigue pendiente por decisión del equipo.
 
 `compose.yaml` permanece para desarrollo local. El archivo de EC2 levanta aplicación, planificador y servidor web; no crea RDS, S3, certificados, proxy HTTPS ni recursos de AWS.
 
-## Verificación local
+## Pruebas
 
-Se validó la sintaxis de ambos archivos Compose, de la configuración Nginx de EC2 y del proxy HTTPS de ejemplo con un certificado temporal. El 16 de noviembre de 2026, la suite aislada con SQLite temporal pasó 151 pruebas y 1177 comprobaciones. Se construyeron las tres imágenes de EC2 y se comprobó `artisan --version` y `nginx -t`. En una red aislada se usaron las imágenes nuevas con un MySQL temporal: se aplicaron las migraciones desde cero y se cargaron el login y su CSS. Esta prueba local es independiente de las verificaciones posteriores de AWS.
-
-ZAP ejecutó un análisis pasivo sin autenticar sobre esa copia aislada: revisó cinco URL y registró cinco categorías de advertencias. Entre ellas están `unsafe-eval` en la CSP, la cookie XSRF accesible a JavaScript y la transición de HTTP a HTTPS observada porque la prueba se conectó al Nginx interno por HTTP. Las otras dos son avisos informativos sobre la aplicación y la gestión de sesión. La prueba no comprueba el proxy HTTPS definitivo.
-
-También se recorrieron con ZAP, usando una base temporal y cuentas ficticias, 21 vistas autenticadas de administrador, técnico, vendedor y químico farmacéutico. Cada rol recibió 403 en un acceso restringido comprobado. El análisis pasivo terminó con siete categorías de avisos: las restricciones de CSP para estilos y Alpine, la cookie XSRF, la transición HTTP a HTTPS del montaje de prueba, una redirección en `/login` que requiere revisión y dos avisos informativos. No se hizo escaneo activo autenticado ni se validó cada operación de escritura mediante ZAP.
-
-Una carga local limitada a `GET /login`, con 20 clientes durante 60 segundos, obtuvo 2482 respuestas, cero errores y p95 de 586,3 ms. Se usaron Nginx y dos procesos PHP-FPM con recursos limitados; no incluyó autenticación, dispensación, RDS ni S3, por lo que no sustituye la prueba de carga del flujo completo.
-
-En otra ejecución aislada con MySQL 8.4 temporal, 20 clientes usaron sesiones separadas de una cuenta ficticia durante 60 segundos para buscar al paciente, dispensar y consultar el comprobante. Se obtuvieron 266 entregas, 1370 respuestas, ningún cliente con errores y p95 de 851 ms. Se verificaron 266 comprobantes y un descuento de 266 unidades tanto en cuota como en stock. La prueba usó datos de muestra, dos procesos PHP-FPM y un cliente HTTP local; no incluyó RDS, S3 ni la latencia de AWS. Una prueba previa con SQLite falló por bloqueo de escrituras simultáneas; el resultado de MySQL no corrige ni representa ese comportamiento de SQLite.
+Los resultados locales, las mediciones de carga y el alcance de la revisión de seguridad están en [Seguimiento de pruebas](RESULTADOS-DE-PRUEBAS.md). Para repetirlos en una copia aislada, consulta la [guía de ZAP y carga](../GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md).
