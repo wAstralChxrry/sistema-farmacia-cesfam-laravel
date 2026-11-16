@@ -24,7 +24,7 @@ Se montó una demostración en AWS con EC2, RDS y S3. Durante la sesión se comp
 
 La aplicación está en [farmacia-app](farmacia-app/). Los requisitos, preparación y mantenimiento de una copia local se describen en su [guía técnica](farmacia-app/README.md); la configuración prevista para el servidor está en [Preparación para AWS](farmacia-app/PREPARACION-AWS.md).
 
-Para revisar cada perfil y cargar muestras en una base local, consulta [Usuarios de prueba](USUARIOS%20DE%20PRUEBA.md). Git comparte el código, no las bases de datos ni los archivos de cada instalación.
+Las verificaciones y sus límites están en la [matriz de resultados](farmacia-app/RESULTADOS-DE-PRUEBAS.md). Para revisar cada perfil y cargar muestras en una base local, consulta [Usuarios de prueba](USUARIOS%20DE%20PRUEBA.md). Git comparte el código, no las bases de datos ni los archivos de cada instalación.
 
 ## Documentos
 

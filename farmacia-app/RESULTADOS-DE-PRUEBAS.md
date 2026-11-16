@@ -18,12 +18,12 @@ Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia 
 | CP-10 | Alertas de carro, descuento y rótulo de unidosis. | `Hu10ServiciosTest.php`, `Hu10RutasTest.php`, `CarrosSeparadosTest.php`. | Probado en aplicación. |
 | CP-11 | Indicadores correctos y actualización en un minuto o menos. | `Hu11Hu12FlujosTest.php` comprueba indicadores. | Parcial; falta medir actualización temporal. |
 | CP-12 | Filtros y exportaciones; volumen grande en tiempo razonable. | `Hu11Hu12FlujosTest.php` cubre filtros, PDF y Excel. | PDF y Excel abiertos en AWS con datos de muestra; falta medir exportación grande. |
-| CP-13 | Con 20 usuarios, p95 inferior a 3000 ms en mostrador con k6. | Cliente HTTP local, MySQL temporal, 20 sesiones y 60 s: p95 851 ms, 266 entregas y cero errores. Se comprobó el descuento de cuota y stock. | Parcial: se usó Node, no k6; falta repetir en AWS. |
+| CP-13 | Con 20 usuarios, p95 inferior a 3000 ms en mostrador con k6. | k6 local, MySQL aislado, 20 sesiones durante 60 s: p95 124,4 ms, 877 entregas y cero errores HTTP. | Aprobado para este ensayo local; falta medir en AWS y con usuarios distintos. |
 | CP-14 | Dispensación en cinco pasos o menos y presentación en PC/tablet. | Existen flujos automatizados; no hay medición completa de pasos y usabilidad. | Pendiente. |
 | CP-15 | Compatibilidad Chrome, Edge y Firefox. | Se abrió el login con Chromium de Playwright en tamaño de tableta, se verificó el formato del RUT y se corrigió un bloqueo CSP de Boost. No se probaron los tres navegadores ni el sistema completo. | Pendiente. |
 | CP-16 | API de boleta: éxito, timeout y reintento. | Se prueba el comprobante simulado en `Hu07ComprobanteSimuladoTest.php`. | No cumple literalmente: no hay API de proveedor. |
 | CP-17 | Rechazar formulario sin CSRF. | `ProteccionCsrfTest.php` activa expresamente el middleware: cuatro pruebas y 14 comprobaciones. Por HTTP real aislado, login devolvió 419 sin token o con token incorrecto y continuó con uno válido. | Probado en login y cierre de sesión; no se inspeccionó individualmente cada formulario. |
-| CP-18 | ZAP sin hallazgos altos ni críticos. | Escaneo pasivo de 21 vistas autenticadas: advertencias de CSP, cookie XSRF y redirección; falta análisis activo autenticado. | Parcial; no acredita el caso completo. |
+| CP-18 | ZAP sin hallazgos altos ni críticos. | Análisis activo autenticado limitado a GET de reportes, además de análisis pasivo local; sin alertas altas en ese alcance. | Parcial; no acredita el análisis completo de la aplicación. |
 | CP-19 | Datos obligatorios, código único y stock por categoría y ubicación. | `Hu02CatalogoTest.php`. | Probado en aplicación. |
 | CP-20 | FEFO, bloqueo de vencidos y traspaso con stock suficiente. | `Hu03InventarioServiceTest.php`; existe una revisión anterior con MySQL aislado. | Probado en aplicación; repetir en el entorno final. |
 
@@ -36,3 +36,33 @@ Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia 
 - La consulta de auditoría usa rangos por fecha e índices por fecha y por tipo con fecha. Se verificaron cinco pruebas en SQLite, cuatro pruebas funcionales en MySQL 8.4 y la coherencia del SQL de una base vacía con las migraciones. Esto no demuestra que todas las consultas o el esquema completo estén optimizados para grandes volúmenes.
 
 Para cada nueva ejecución registra fecha, versión o commit, entorno, datos ficticios, pasos, resultado esperado, resultado observado, evidencia, discrepancia y acción. La [guía de AWS](PREPARACION-AWS.md) y la [guía de ZAP y carga](../GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md) contienen los procedimientos y limitaciones.
+
+## Ensayo de carga con k6 — 16 de noviembre de 2026
+
+Con el commit `cb734b0`, se ejecutó `tests/carga-mostrador.k6.js` contra una copia Docker local en `127.0.0.1:8011`, con MySQL aislado y datos ficticios. Fueron 20 sesiones de una misma cuenta durante 60 segundos, con stock y cuota de 20.000 unidades en la copia.
+
+| Medición | Resultado |
+| --- | --- |
+| Percentil 95 por petición del flujo | 124,4 ms (umbral: menos de 3.000 ms) |
+| Solicitudes y errores HTTP | 4.425 solicitudes; 0 errores |
+| Comprobaciones | 3.528 aprobadas de 3.528 |
+| Entregas | 877 confirmadas en el ensayo |
+| Verificación en MySQL | 877 dispensaciones; stock 19.123; cuota usada 877 |
+
+El resultado corresponde a este ensayo local, no representa 20 profesionales diferentes ni la latencia y capacidad de AWS. La medición histórica con Node descrita arriba es una prueba distinta.
+
+## OWASP ZAP: análisis activo limitado — 16 de noviembre de 2026
+
+En la copia Docker aislada del commit `cb734b0`, ZAP D-2026-10-08 ejecutó un análisis activo autenticado de `GET /reportes?tipo=entrega`, sin recorrido recursivo. Se comprobó antes del análisis que la sesión de administrador recibía HTTP 200 y la vista de reportes. La cola de análisis pasivo terminó. No se analizaron todos los roles, rutas ni formularios de escritura.
+
+ZAP registró 39 alertas entre los mensajes explorados: 6 medias, 13 bajas y 20 informativas; ninguna alta. Son alertas automáticas, no vulnerabilidades confirmadas. Las medias corresponden a `unsafe-eval` y `unsafe-inline` en la CSP; las bajas incluyen la cookie `XSRF-TOKEN` sin HttpOnly, una redirección y cabeceras de aislamiento ausentes. ZAP también marcó como informativo un atributo controlado por el usuario en `tipo`: una comprobación puntual con una cadena de script no apareció sin escapar en la respuesta, lo que no sustituye una revisión completa de XSS.
+
+El análisis se limitó a una ruta y una sesión; no permite declarar aprobado CP-18 para todo el sistema. No se guardan sesiones ni cookies en este archivo.
+
+## Comprobación en Chromium — 16 de noviembre de 2026
+
+En una copia local aislada se abrió el login con Chromium de Playwright, se ingresó como administrador y se comprobaron las vistas de Inventario y Reportes. Esta revisión no incluyó todos los flujos ni las versiones instaladas de Chrome, Edge o Firefox, que no estaban disponibles en el entorno. CP-15 sigue pendiente.
+
+## Construcción limpia de la imagen — 16 de noviembre de 2026
+
+En una copia temporal se construyó la imagen de la aplicación con `docker compose build --no-cache app`, sin reutilizar las capas del proyecto. La imagen resultante ejecutó `php artisan --version` y respondió Laravel 13.37.0. La verificación del flujo completo y de las migraciones se realizó por separado con las imágenes existentes; no se ha repetido sobre la imagen recién construida.
