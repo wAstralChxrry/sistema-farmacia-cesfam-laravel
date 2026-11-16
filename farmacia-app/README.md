@@ -127,6 +127,8 @@ Los respaldos de terceros usan `TERCEROS_DISK=local` por defecto. Para archivos 
 
 ## Pruebas y calidad
 
+La [matriz de resultados](RESULTADOS-DE-PRUEBAS.md) relaciona los casos del informe con la evidencia disponible y las comprobaciones pendientes.
+
 Las pruebas usan una base aislada; no las apuntes a una base con datos de trabajo. Con el PHP local del proyecto, desde `farmacia-app/` en PowerShell:
 
 ```powershell
@@ -136,7 +138,7 @@ Las pruebas usan una base aislada; no las apuntes a una base con datos de trabaj
 ..\.tools\composer.cmd audit --no-interaction
 ```
 
-La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión aislada más reciente aprobó 144 pruebas y 1.155 aserciones. Las pruebas automatizadas no sustituyen las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
+La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión aislada más reciente aprobó 151 pruebas y 1.177 aserciones. Las pruebas automatizadas no sustituyen las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
 
 Una prueba aislada con MySQL y 20 clientes durante un minuto completó 266 dispensaciones sin errores, con p95 de 851 ms; se comprobaron stock, cuota y comprobantes. ZAP analizó pasivamente 21 vistas autenticadas de los cuatro roles. Los resultados y sus límites están en la guía de AWS. Siguen pendientes la medición en AWS, el análisis activo autenticado y la comprobación en Chrome, Edge y Firefox.
 

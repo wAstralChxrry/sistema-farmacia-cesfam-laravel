@@ -9,14 +9,15 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] antialiased">
+        <a href="#contenido-principal" class="sr-only z-50 rounded-lg bg-white px-4 py-3 font-semibold text-[#0F6CBD] shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:outline-2 focus:outline-offset-2 focus:outline-[#0F6CBD]">Saltar al contenido principal</a>
         <div x-data="{ mobileNavOpen: false, logoutOpen: false }" class="min-h-screen">
             @include('layouts.navigation')
 
             <div class="min-h-screen sm:pl-16 min-[75rem]:pl-64">
                 <header class="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-[#CBD5E1] bg-white px-4 sm:px-6">
                     <div class="flex items-center gap-3">
-                        <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg border border-[#CBD5E1] text-[#334155] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F6CBD] sm:hidden" @click="mobileNavOpen = !mobileNavOpen" :aria-expanded="mobileNavOpen.toString()" aria-label="Abrir menú">
-                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                        <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg border border-[#CBD5E1] text-[#334155] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F6CBD] sm:hidden" @click="mobileNavOpen = !mobileNavOpen" aria-expanded="false" :aria-expanded="mobileNavOpen.toString()" aria-label="Abrir menú" :aria-label="mobileNavOpen ? 'Cerrar menú' : 'Abrir menú'" aria-controls="navegacion-movil">
+                            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                         </button>
                         <span class="hidden text-sm text-[#475569] sm:inline">CESFAM Las Araucarias · Farmacia</span>
                         <span class="text-sm font-semibold text-[#0F172A] sm:hidden">Farmacia CESFAM</span>
@@ -31,7 +32,7 @@
                     </div>
                 </header>
 
-                <main class="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <main id="contenido-principal" tabindex="-1" class="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                     <div data-session-warning data-keep-alive-url="{{ route('session.keep-alive') }}" data-login-url="{{ route('login') }}" data-lifetime="{{ config('session.lifetime') }}" hidden class="mb-6 rounded-xl border border-[#B45309] bg-[#FFFBEB] p-4 text-[#78350F]" role="alert">
                         <p class="font-semibold">Tu sesión está por vencer</p>
                         <p class="mt-1 text-sm">Por seguridad, la sesión se cerrará tras 15 minutos de inactividad. Guarda tu trabajo y continúa si sigues aquí.</p>

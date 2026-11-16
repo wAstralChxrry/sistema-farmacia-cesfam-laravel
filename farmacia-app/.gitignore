@@ -13,6 +13,8 @@
 /.idea
 /.nova
 /.phpunit.cache
+/.playwright/
+/.playwright-cli/
 /.vscode
 /.zed
 /auth.json

@@ -1,6 +1,6 @@
 # Preparación para AWS
 
-La configuración `compose.ec2.yaml` es una base para una instalación en una EC2. Todavía no se ha construido ni probado con servicios AWS y no acredita que el sistema esté listo para producción.
+La configuración `compose.ec2.yaml` es una base para una instalación en una EC2. Las imágenes se construyeron localmente, pero todavía no se han probado con servicios AWS; esto no acredita que el sistema esté listo para producción.
 
 ## Antes del despliegue
 
@@ -61,7 +61,7 @@ El archivo `docker/nginx/proxy-https.example.conf` muestra un proxy Nginx en la 
 
 ## Verificación local
 
-Se validó la sintaxis de ambos archivos Compose, de la configuración Nginx de EC2 y del proxy HTTPS de ejemplo con un certificado temporal. El 16 de noviembre de 2026, la suite aislada con SQLite temporal pasó 144 pruebas y 1155 comprobaciones. Con imágenes locales existentes se probó el inicio de sesión a través de Nginx y PHP-FPM en una red sin acceso exterior: respondió HTTP 200 con CSP y cookie segura. Esa ejecución no construyó las imágenes de EC2 ni validó la conexión con AWS.
+Se validó la sintaxis de ambos archivos Compose, de la configuración Nginx de EC2 y del proxy HTTPS de ejemplo con un certificado temporal. El 16 de noviembre de 2026, la suite aislada con SQLite temporal pasó 151 pruebas y 1177 comprobaciones. Se construyeron las tres imágenes de EC2 y se comprobó `artisan --version` y `nginx -t`. En una red aislada se usaron las imágenes nuevas con un MySQL temporal: se aplicaron las migraciones desde cero y se cargaron el login y su CSS. Todavía no se ha probado el conjunto con RDS, S3 ni el proxy definitivo.
 
 ZAP ejecutó un análisis pasivo sin autenticar sobre esa copia aislada: revisó cinco URL y registró cinco categorías de advertencias. Entre ellas están `unsafe-eval` en la CSP, la cookie XSRF accesible a JavaScript y la transición de HTTP a HTTPS observada porque la prueba se conectó al Nginx interno por HTTP. Las otras dos son avisos informativos sobre la aplicación y la gestión de sesión. La prueba no comprueba el proxy HTTPS definitivo.
 

@@ -13,8 +13,8 @@
         'group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
         'bg-[#E6F1FB] text-[#0F6CBD]' => request()->routeIs('dashboard'),
         'text-[#334155] hover:bg-[#F1F5F9]' => ! request()->routeIs('dashboard'),
-    ]) title="Dashboard">
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>
+    ]) title="Dashboard" aria-label="Dashboard" @if (request()->routeIs('dashboard')) aria-current="page" @endif>
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>
         <span class="inline sm:hidden min-[75rem]:inline">Dashboard</span>
     </a>
 
@@ -54,7 +54,7 @@
                 'group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
                 'bg-[#E6F1FB] text-[#0F6CBD]' => $moduleSelected,
                 'text-[#334155] hover:bg-[#F1F5F9]' => ! $moduleSelected,
-            ]) title="{{ $module['label'] }}">
+            ]) title="{{ $module['label'] }}" aria-label="{{ $module['label'] }}" @if ($moduleSelected) aria-current="page" @endif>
                 <span class="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
                     @if ($module['key'] === 'users')
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.8a4 4 0 0 1 0 7.6M20 21v-2a4 4 0 0 0-3-3.87"/></svg>

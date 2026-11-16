@@ -76,6 +76,8 @@ CREATE TABLE `audit_events` (
   KEY `audit_events_subject_user_id_created_at_index` (`subject_user_id`,`created_at`),
   KEY `audit_events_event_key_index` (`event_key`),
   KEY `audit_events_entidad_entidad_id_index` (`entidad`,`entidad_id`),
+  KEY `audit_events_fecha_index` (`created_at`),
+  KEY `audit_events_tipo_fecha_index` (`event_key`,`created_at`),
   CONSTRAINT `audit_events_actor_user_id_foreign` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `audit_events_subject_user_id_foreign` FOREIGN KEY (`subject_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -853,6 +855,7 @@ UNLOCK TABLES;
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
 INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_10_19_044924_add_pharmacy_fields_to_users_table',1),(5,'2026_10_19_044926_create_audit_events_table',1),(6,'2026_11_02_011823_align_hu01_roles_permissions_and_lockout',1),(7,'2026_11_02_012756_remove_legacy_user_role_column',1),(8,'2026_11_02_203854_create_categorias_and_productos_tables',1),(9,'2026_11_02_204415_create_existencias_hu02_tables',1),(10,'2026_11_02_210240_add_forma_farmaceutica_to_productos_table',1),(11,'2026_11_02_213437_add_trazabilidad_mer_to_audit_and_stock',1),(12,'2026_11_02_213820_add_vencimiento_index_to_lotes_table',1),(13,'2026_11_02_214000_create_pacientes_programas_cuotas_recetas_tables',1),(14,'2026_11_02_220100_create_dispensacion_y_libro_controlados_tables',1),(15,'2026_11_02_220200_create_abastecimiento_mer_tables',1),(16,'2026_11_08_000001_add_inventario_permissions',1),(17,'2026_11_12_003914_add_recepcion_remesas_permission',1),(18,'2026_11_12_013809_add_pedidos_configuration',1),(19,'2026_11_12_163244_add_gestion_alertas_hu06',1),(20,'2026_11_12_200000_add_dispensacion_hu07',1),(21,'2026_11_13_000001_add_controlados_permissions',1),(22,'2026_11_14_000001_add_hu10_permissions_and_alert_conditions',1),(23,'2026_11_14_000002_add_autorizacion_unidosis_controladas',1),(24,'2026_11_14_000003_add_tipo_carro_to_insumos',1),(25,'2026_11_15_000002_create_controlados_aperturas',1),(26,'2026_11_15_010000_create_receta_productos_table',1),(27,'2026_11_15_020000_add_documento_disco_terceros',1),(28,'2026_11_15_020000_create_controlados_conciliaciones',2);
+INSERT INTO `migrations` (`migration`,`batch`) VALUES ('2026_11_16_000001_add_auditoria_fecha_indices',3);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
