@@ -160,6 +160,28 @@ class Hu10ServiciosTest extends TestCase
         $this->assertDatabaseHas('insumos_carro_paro', ['id' => $id, 'cantidad_actual' => 2]);
     }
 
+    public function test_unidosis_saldo_insuficiente_persiste_alerta_sin_duplicar(): void
+    {
+        [$producto, $establecimiento, $lote] = $this->inventario(true);
+        $tecnico = $this->tecnico();
+        $qf = User::factory()->create(['role' => UserRole::QuimicoFarmaceutico, 'password' => 'clave-prueba-segura']);
+        $service = app(UnidosisService::class);
+        $service->preparar(['solicitud_id' => (string) Str::uuid(), 'producto_id' => $producto, 'establecimiento_id' => $establecimiento, 'ubicacion' => 'BODEGA', 'cantidad' => 1, 'fecha_vencimiento' => today()->toDateString()], $tecnico);
+        $id = DB::table('unidosis_controladas_solicitudes')->value('id');
+        DB::table('libro_controlados')->insert(['tipo' => 'SALIDA', 'producto_id' => $producto, 'lote_id' => $lote, 'qf_usuario_id' => $qf->id, 'cantidad' => 1, 'saldo_resultante' => 0, 'fecha_hora' => now()]);
+        for ($i = 0; $i < 2; $i++) {
+            try {
+                $service->autorizarControlada($id, $qf, 'clave-prueba-segura');
+                $this->fail('No debe autorizar sin saldo contable.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('stock', $e->errors());
+            }
+        }
+        $this->assertSame(1, DB::table('alertas')->where('tipo', 'DESCUADRE_LIBRO')->where('producto_id', $producto)->count());
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lote, 'cantidad' => 3]);
+        $this->assertDatabaseHas('unidosis_controladas_solicitudes', ['id' => $id, 'estado' => 'PENDIENTE']);
+    }
+
     public function test_controlado_espera_autorizacion_y_registra_salida_en_libro(): void
     {
         [$producto, $establecimiento, $lote] = $this->inventario(true);

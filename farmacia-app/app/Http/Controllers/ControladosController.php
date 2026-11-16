@@ -85,12 +85,39 @@ class ControladosController extends Controller
             ->leftJoin('pacientes', 'pacientes.id', '=', 'dispensaciones.paciente_id')
             ->leftJoin('recetas', 'recetas.id', '=', 'dispensaciones.receta_id')
             ->leftJoin('unidosis_libro_controlados', 'unidosis_libro_controlados.libro_id', '=', 'libro.id')
-            ->select('libro.*', 'productos.nombre as producto', 'lotes.numero_lote', 'users.name as responsable', 'pacientes.nombre as paciente', 'recetas.numero as receta', 'unidosis_libro_controlados.unidosis_id')
+            ->leftJoin('controlados_conciliaciones as conciliacion', 'conciliacion.libro_id', '=', 'libro.id')
+            ->leftJoin('remesa_detalle as remesa_detalle_conciliacion', 'remesa_detalle_conciliacion.id', '=', 'conciliacion.remesa_detalle_id')
+            ->leftJoin('remesas as remesa_conciliacion', 'remesa_conciliacion.id', '=', 'remesa_detalle_conciliacion.remesa_id')
+            ->select('libro.*', 'productos.nombre as producto', 'lotes.numero_lote', 'users.name as responsable', 'pacientes.nombre as paciente', 'recetas.numero as receta', 'unidosis_libro_controlados.unidosis_id', 'conciliacion.motivo as motivo_conciliacion', 'remesa_conciliacion.guia_despacho as guia_conciliacion')
             ->orderByDesc('libro.id')->paginate(20);
         $descuadres = $request->user()->role === UserRole::QuimicoFarmaceutico ? $descuadresService->consultar() : collect();
         $alertasLibro = $request->user()->role === UserRole::QuimicoFarmaceutico ? $this->alertasLibro() : collect();
 
-        return view('controlados.libro', compact('registros', 'descuadres', 'alertasLibro'));
+        $aperturas = DB::table('controlados_aperturas')->join('productos', 'productos.id', '=', 'controlados_aperturas.producto_id')->join('users', 'users.id', '=', 'controlados_aperturas.qf_usuario_id')->select('controlados_aperturas.*', 'productos.nombre as producto', 'users.name as responsable')->orderByDesc('controlados_aperturas.id')->get();
+        $sinApertura = $request->user()->role === UserRole::QuimicoFarmaceutico
+            ? DB::table('productos')->where('controlado', true)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('controlados_aperturas')->whereColumn('controlados_aperturas.producto_id', 'productos.id'))->whereNotExists(fn ($q) => $q->selectRaw('1')->from('libro_controlados')->whereColumn('libro_controlados.producto_id', 'productos.id'))->orderBy('nombre')->get(['id', 'nombre']) : collect();
+        $remesasConciliables = $request->user()->role === UserRole::QuimicoFarmaceutico
+            ? DB::table('remesa_detalle')->join('remesas', 'remesas.id', '=', 'remesa_detalle.remesa_id')->join('lotes', 'lotes.id', '=', 'remesa_detalle.lote_id')->where('remesas.estado', 'CONFIRMADA')->select('remesa_detalle.id', 'remesas.guia_despacho', 'lotes.producto_id', 'lotes.numero_lote')->orderByDesc('remesa_detalle.id')->get()->groupBy('producto_id') : collect();
+        $lotesConciliables = $request->user()->role === UserRole::QuimicoFarmaceutico
+            ? DB::table('lotes')->whereIn('producto_id', $descuadres->pluck('producto_id'))->orderBy('numero_lote')->get(['id', 'producto_id', 'numero_lote'])->groupBy('producto_id') : collect();
+
+        return view('controlados.libro', compact('registros', 'descuadres', 'alertasLibro', 'aperturas', 'sinApertura', 'remesasConciliables', 'lotesConciliables'));
+    }
+
+    public function conciliar(Request $request, LibroControladosService $servicio): RedirectResponse
+    {
+        $data = $request->validate(['producto_id' => ['required', 'integer'], 'lote_id' => ['required', 'integer', 'min:1'], 'saldo_esperado' => ['required', 'integer', 'min:0'], 'stock_esperado' => ['required', 'integer', 'between:0,2147483647'], 'motivo' => ['required', 'string', 'max:255'], 'remesa_detalle_id' => ['nullable', 'integer', 'min:1'], 'password' => ['required', 'string']]);
+        $servicio->conciliar((int) $data['producto_id'], (int) $data['lote_id'], (int) $data['saldo_esperado'], (int) $data['stock_esperado'], $data['motivo'], isset($data['remesa_detalle_id']) ? (int) $data['remesa_detalle_id'] : null, $request->user(), $data['password']);
+
+        return redirect()->route('controlled-ledger.index')->with('status', 'Conciliación registrada en el libro.');
+    }
+
+    public function apertura(Request $request, LibroControladosService $servicio): RedirectResponse
+    {
+        $data = $request->validate(['producto_id' => ['required', 'integer'], 'saldo' => ['required', 'integer', 'between:0,2147483647'], 'observacion' => ['required', 'string', 'max:255'], 'password' => ['required', 'string']]);
+        $servicio->abrir((int) $data['producto_id'], (int) $data['saldo'], $data['observacion'], $request->user(), $data['password']);
+
+        return redirect()->route('controlled-ledger.index')->with('status', 'Saldo inicial registrado.');
     }
 
     public function correccion(int $id): View

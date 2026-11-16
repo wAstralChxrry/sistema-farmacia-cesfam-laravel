@@ -30,6 +30,7 @@ class Hu07DispensacionServiceTest extends TestCase
         $program = DB::table('programas_salud')->insertGetId(['codigo' => 'GES', 'nombre' => 'GES']);
         DB::table('cuotas_paciente')->insert(['paciente_id' => $patient, 'programa_id' => $program, 'producto_id' => $product, 'periodo' => now()->format('Y-m'), 'cantidad_mensual' => 10, 'cantidad_usada' => 0]);
         $recipe = DB::table('recetas')->insertGetId(['paciente_id' => $patient, 'numero' => 'R1', 'prescriptor' => 'Prueba', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(90)->toDateString()]);
+        DB::table('receta_productos')->insert(['receta_id' => $recipe, 'producto_id' => $product]);
         foreach ([['L2', 60, 'VITRINA', 10], ['L1', 30, 'BODEGA', 4], ['L0', -1, 'VITRINA', 20]] as [$name, $days, $location, $amount]) {
             $lot = DB::table('lotes')->insertGetId(['producto_id' => $product, 'numero_lote' => $name, 'fecha_vencimiento' => today()->addDays($days)->toDateString()]);
             DB::table('existencias')->insert(['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => $location, 'cantidad' => $amount]);
@@ -51,6 +52,40 @@ class Hu07DispensacionServiceTest extends TestCase
         $this->assertSame(2, DB::table('dispensacion_detalle')->where('dispensacion_id', $id)->count());
         $this->assertSame(4, DB::table('movimientos_stock')->count());
         $this->assertDatabaseHas('audit_events', ['event_key' => 'dispensacion.registrada', 'entidad_id' => $id]);
+    }
+
+    public function test_receta_sin_detalle_bloquea_y_tecnico_puede_registrar_medicamentos(): void
+    {
+        DB::table('receta_productos')->delete();
+        try {
+            app(DispensacionService::class)->registrar($this->request, $this->tecnico);
+            $this->fail('No debe dispensar sin detalle prescrito.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('receta_id', $exception->errors());
+        }
+        $this->assertDatabaseCount('dispensaciones', 0);
+        $recipe = $this->request['receta_id'];
+        $data = ['productos' => [$this->request['lineas'][0]['producto_id']]];
+        $vendedor = User::factory()->create(['role' => UserRole::Vendedor]);
+        $this->actingAs($vendedor)->withSession(['mostrador.paciente_id' => $this->request['paciente_id']])->post("/mostrador/recetas/{$recipe}/productos", $data)->assertForbidden();
+        $this->actingAs($this->tecnico)->withSession(['mostrador.paciente_id' => $this->request['paciente_id']])->post("/mostrador/recetas/{$recipe}/productos", $data)->assertRedirect('/mostrador');
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'receta.productos_registrados', 'entidad_id' => $recipe]);
+        $this->post("/mostrador/recetas/{$recipe}/productos", $data)->assertSessionHasErrors('receta');
+        $this->assertGreaterThan(0, app(DispensacionService::class)->registrar($this->request, $this->tecnico));
+    }
+
+    public function test_no_despacha_un_producto_ausente_de_la_receta(): void
+    {
+        $otro = DB::table('productos')->insertGetId(['nombre' => 'No prescrito', 'codigo_barras' => 'OTRO', 'categoria_id' => DB::table('categorias')->value('id'), 'controlado' => false, 'stock_minimo' => 0]);
+        $datos = $this->request;
+        $datos['lineas'][0]['producto_id'] = $otro;
+        try {
+            app(DispensacionService::class)->registrar($datos, $this->tecnico);
+            $this->fail('No debe dispensar productos ausentes de la receta.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('receta_id', $exception->errors());
+        }
+        $this->assertDatabaseCount('dispensaciones', 0);
     }
 
     public function test_exceso_y_controlados_quedan_pendientes_sin_stock_ni_boleta(): void

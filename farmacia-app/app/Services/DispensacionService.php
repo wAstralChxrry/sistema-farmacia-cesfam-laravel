@@ -70,14 +70,15 @@ class DispensacionService
         $fingerprint = hash('sha256', json_encode($fingerprintData, JSON_THROW_ON_ERROR));
 
         $documentPath = null;
+        $documentDisk = RespaldoTerceroService::disco();
         try {
             if ($document) {
-                $documentPath = $document->store('terceros-respaldos', 'local');
+                $documentPath = $document->store('terceros-respaldos', $documentDisk);
                 if (! $documentPath) {
                     throw ValidationException::withMessages(['tercero.documento' => 'No se pudo guardar el documento. Inténtalo nuevamente.']);
                 }
             }
-            $id = DB::transaction(function () use ($data, $actor, $fingerprint, $thirdParty, $documentPath): int {
+            $id = DB::transaction(function () use ($data, $actor, $fingerprint, $thirdParty, $documentPath, $documentDisk): int {
                 // Orden común: usuario, productos, cuotas y existencias.
                 $actor = User::query()->whereKey($actor->id)->lockForUpdate()->first();
                 if (! $actor || ! $actor->is_active || ! in_array($actor->role, [UserRole::Vendedor, UserRole::TecnicoFarmacia, UserRole::QuimicoFarmaceutico], true) || ! $actor->hasPermission('dispensacion.gestionar')) {
@@ -94,7 +95,7 @@ class DispensacionService
                 if (! DB::table('establecimientos')->where('id', $data['establecimiento_id'])->exists() || ! DB::table('pacientes')->where('id', $data['paciente_id'])->exists()) {
                     throw ValidationException::withMessages(['paciente_id' => 'Selecciona un paciente y establecimiento válidos.']);
                 }
-                $recipe = DB::table('recetas')->where('id', $data['receta_id'])->where('paciente_id', $data['paciente_id'])->first();
+                $recipe = DB::table('recetas')->where('id', $data['receta_id'])->where('paciente_id', $data['paciente_id'])->lockForUpdate()->first();
                 if (! $recipe || $recipe->fecha_emision > today()->toDateString() || $recipe->vigente_hasta < today()->toDateString()) {
                     throw ValidationException::withMessages(['receta_id' => 'Selecciona una receta vigente del paciente.']);
                 }
@@ -102,6 +103,10 @@ class DispensacionService
                     throw ValidationException::withMessages(['tercero.documento' => 'Adjunta el respaldo para una receta de retención.']);
                 }
                 $productIds = array_column($data['lineas'], 'producto_id');
+                $prescritos = DB::table('receta_productos')->where('receta_id', $recipe->id)->pluck('producto_id')->map(fn ($id) => (int) $id)->all();
+                if (! $prescritos || array_diff($productIds, $prescritos)) {
+                    throw ValidationException::withMessages(['receta_id' => 'La receta no incluye todos los medicamentos seleccionados. Solicita a un técnico o químico registrar su detalle.']);
+                }
                 $products = DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 if ($products->count() !== count($productIds)) {
                     throw ValidationException::withMessages(['lineas' => 'Selecciona productos válidos.']);
@@ -163,7 +168,7 @@ class DispensacionService
                 ]);
 
                 if ($thirdParty) {
-                    DB::table('terceros_retiro')->insert(['dispensacion_id' => $id, 'rut' => ChileanRut::normalize($thirdParty['rut']), 'nombre' => trim($thirdParty['nombre']), 'relacion' => trim($thirdParty['relacion']), 'documento_ruta' => $documentPath]);
+                    DB::table('terceros_retiro')->insert(['dispensacion_id' => $id, 'rut' => ChileanRut::normalize($thirdParty['rut']), 'nombre' => trim($thirdParty['nombre']), 'relacion' => trim($thirdParty['relacion']), 'documento_ruta' => $documentPath, 'documento_disco' => $documentDisk]);
                     app(AuditLogger::class)->record('tercero.registrado', actor: $actor, entity: 'dispensaciones', entityId: $id);
                 }
 
@@ -183,13 +188,13 @@ class DispensacionService
                 return $id;
             }, 3);
             if ($documentPath && DB::table('terceros_retiro')->where('dispensacion_id', $id)->value('documento_ruta') !== $documentPath) {
-                Storage::disk('local')->delete($documentPath);
+                Storage::disk($documentDisk)->delete($documentPath);
             }
 
             return $id;
         } catch (QueryException $e) {
             if ($documentPath) {
-                Storage::disk('local')->delete($documentPath);
+                Storage::disk($documentDisk)->delete($documentPath);
             }
             $existing = DB::table('dispensaciones')->where('solicitud_id', $data['solicitud_id'])->first();
             if ($existing) {
@@ -198,7 +203,7 @@ class DispensacionService
             throw $e;
         } catch (\Throwable $e) {
             if ($documentPath) {
-                Storage::disk('local')->delete($documentPath);
+                Storage::disk($documentDisk)->delete($documentPath);
             }
             throw $e;
         }

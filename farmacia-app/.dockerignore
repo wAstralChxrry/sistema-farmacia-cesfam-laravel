@@ -11,6 +11,7 @@ vendor
 public/build
 public/hot
 storage/logs/*.log
+storage/app
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
@@ -22,6 +23,8 @@ tests/Browser/console
 .phpunit.result.cache
 playwright-report
 test-results
+.playwright-cli
+.playwright
 coverage
 *.log
 Thumbs.db

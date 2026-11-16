@@ -37,7 +37,8 @@ class DemoMostradorSeeder extends Seeder
             $patient = DB::table('pacientes')->insertGetId(['rut' => '12345678-5', 'nombre' => 'Paciente de muestra', 'telefono' => '000000000']);
             $program = DB::table('programas_salud')->where('codigo', 'GES')->value('id') ?? DB::table('programas_salud')->insertGetId(['codigo' => 'GES', 'nombre' => 'GES']);
             DB::table('cuotas_paciente')->insert(['paciente_id' => $patient, 'programa_id' => $program, 'producto_id' => $product, 'cantidad_mensual' => 10, 'cantidad_usada' => 0, 'periodo' => now()->format('Y-m')]);
-            DB::table('recetas')->insert(['numero' => 'DEMO-HU07', 'paciente_id' => $patient, 'prescriptor' => 'Profesional de muestra', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(90)->toDateString()]);
+            $recipe = DB::table('recetas')->insertGetId(['numero' => 'DEMO-HU07', 'paciente_id' => $patient, 'prescriptor' => 'Profesional de muestra', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(90)->toDateString()]);
+            DB::table('receta_productos')->insert(['receta_id' => $recipe, 'producto_id' => $product]);
             $lot = DB::table('lotes')->insertGetId(['producto_id' => $product, 'numero_lote' => 'DEMO-HU07', 'fecha_vencimiento' => today()->addDays(180)->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
             DB::table('existencias')->insert(['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'VITRINA', 'cantidad' => 10, 'created_at' => now(), 'updated_at' => now()]);
             $movement = DB::table('movimientos_stock')->insertGetId(['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'VITRINA', 'cantidad' => 10, 'user_id' => $userId, 'tipo' => 'registro_inicial', 'created_at' => now(), 'updated_at' => now()]);

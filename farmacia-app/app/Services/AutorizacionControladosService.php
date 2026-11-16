@@ -31,7 +31,8 @@ class AutorizacionControladosService
     public function autorizar(int $dispensacionId, User $qf, #[\SensitiveParameter] string $password): void
     {
         $this->autenticar($qf, $password);
-        DB::transaction(function () use ($dispensacionId, $qf): void {
+        try {
+            DB::transaction(function () use ($dispensacionId, $qf): void {
             $actor = User::query()->whereKey($qf->id)->lockForUpdate()->first();
             if (! $actor || ! $actor->is_active || $actor->role !== UserRole::QuimicoFarmaceutico || ! $actor->hasPermission('controlados.autorizar') || ! hash_equals($qf->password, $actor->password)) {
                 abort(403);
@@ -51,7 +52,7 @@ class AutorizacionControladosService
                 throw ValidationException::withMessages(['receta' => 'La receta ya no está vigente o no corresponde al paciente.']);
             }
             $thirdParty = DB::table('terceros_retiro')->where('dispensacion_id', $delivery->id)->lockForUpdate()->first();
-            if ($thirdParty && $recipe->tipo === 'RETENCION' && (! $thirdParty->documento_ruta || ! Storage::disk('local')->exists($thirdParty->documento_ruta))) {
+            if ($thirdParty && $recipe->tipo === 'RETENCION' && (! $thirdParty->documento_ruta || ! Storage::disk(RespaldoTerceroService::disco($thirdParty->documento_disco))->exists($thirdParty->documento_ruta))) {
                 throw ValidationException::withMessages(['tercero' => 'El retiro por tercero necesita el documento de respaldo para la receta de retención.']);
             }
             $oldDetails = DB::table('dispensacion_detalle')->join('lotes', 'lotes.id', '=', 'dispensacion_detalle.lote_id')
@@ -60,6 +61,10 @@ class AutorizacionControladosService
                 throw ValidationException::withMessages(['dispensacion' => 'La dispensación no tiene detalles válidos.']);
             }
             $lines = $oldDetails->groupBy(fn ($d) => $d->producto_id.':'.$d->programa_id)->map(fn ($g) => ['producto_id' => (int) $g->first()->producto_id, 'programa_id' => (int) $g->first()->programa_id, 'cantidad' => (int) $g->sum('cantidad')])->sortBy('producto_id')->values();
+            $prescritos = DB::table('receta_productos')->where('receta_id', $recipe->id)->pluck('producto_id')->map(fn ($id) => (int) $id)->all();
+            if (! $prescritos || array_diff($lines->pluck('producto_id')->all(), $prescritos)) {
+                throw ValidationException::withMessages(['receta' => 'La receta no incluye todos los medicamentos de la solicitud. Revisa su detalle antes de autorizar.']);
+            }
             if ($lines->pluck('producto_id')->unique()->count() !== $lines->count()) {
                 throw ValidationException::withMessages(['dispensacion' => 'El mismo producto aparece en varios programas; registra de nuevo la solicitud.']);
             }
@@ -109,8 +114,15 @@ class AutorizacionControladosService
             }
             foreach ($globalBefore as $productId => $physical) {
                 $previous = DB::table('libro_controlados')->where('producto_id', $productId)->orderByDesc('id')->lockForUpdate()->first();
-                if ($previous && (int) $previous->saldo_resultante !== $physical) {
+                $apertura = DB::table('controlados_aperturas')->where('producto_id', $productId)->value('saldo_inicial');
+                $saldoPrevio = $previous ? (int) $previous->saldo_resultante : ($apertura !== null ? (int) $apertura : $physical);
+                if ($saldoPrevio !== $physical) {
                     DB::table('alertas')->insert(['tipo' => 'DESCUADRE_LIBRO', 'producto_id' => $productId, 'mensaje' => 'El último saldo del libro difiere del stock global. Revisa las entradas y movimientos posteriores; la comparación no determina la causa.', 'estado' => 'ACTIVA', 'fecha_generacion' => now()]);
+                }
+                $globalBefore[$productId] = $saldoPrevio;
+                $salida = collect($allocations)->where('producto_id', $productId)->sum('cantidad');
+                if ($globalBefore[$productId] < $salida) {
+                    throw ValidationException::withMessages(['stock' => 'El saldo del libro es insuficiente. Revisa y concilia el descuadre antes de autorizar.']);
                 }
             }
             DB::table('dispensacion_detalle')->where('dispensacion_id', $delivery->id)->delete();
@@ -138,7 +150,16 @@ class AutorizacionControladosService
             }
             DB::table('dispensaciones')->where('id', $delivery->id)->update(['estado' => 'CONFIRMADA', 'qf_autoriza_id' => $actor->id, 'fecha_autorizacion' => now()]);
             app(AuditLogger::class)->record('controlados.autorizado', details: ['registrador_id' => $delivery->usuario_id], actor: $actor, entity: 'dispensaciones', entityId: $delivery->id);
-        }, 3);
+            }, 3);
+        } catch (ValidationException $exception) {
+            if (in_array('El saldo del libro es insuficiente. Revisa y concilia el descuadre antes de autorizar.', $exception->errors()['stock'] ?? [], true)) {
+                $productos = DB::table('dispensacion_detalle')->join('lotes', 'lotes.id', '=', 'dispensacion_detalle.lote_id')->where('dispensacion_id', $dispensacionId)->pluck('lotes.producto_id')->unique();
+                foreach ($productos as $producto) {
+                    app(DescuadreControladosService::class)->revisar((int) $producto);
+                }
+            }
+            throw $exception;
+        }
     }
 
     private function movimiento(array $key, User $qf, int $id, string $ubicacion, string $tipo, int $cantidad): void

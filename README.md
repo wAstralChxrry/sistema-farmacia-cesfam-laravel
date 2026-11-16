@@ -47,11 +47,11 @@ Abre **[localhost:8010](http://localhost:8010/login)**. El primer arranque puede
 | HU-11 | Dashboard administrativo | Integrada; revisión funcional pendiente |
 | HU-12 | Historiales y exportación de reportes | Integrada; revisión funcional pendiente |
 
-El químico farmacéutico autoriza solicitudes pendientes con su contraseña; la autorización vuelve a comprobar receta, cuota, respaldo de tercero y disponibilidad FEFO. Las salidas controladas quedan en el libro y se corrigen mediante un nuevo asiento. El saldo inicial utiliza el stock global existente como referencia provisional y requiere conciliación histórica; las diferencias pueden deberse a recepciones posteriores. La boleta actual sigue siendo un comprobante simulado.
+El químico farmacéutico autoriza solicitudes pendientes con su contraseña; la autorización vuelve a comprobar los productos de la receta, cuota, respaldo de tercero y disponibilidad FEFO. Un químico puede registrar una apertura de saldo antes de la primera salida; los asientos no se modifican. Los registros históricos sin apertura usan provisionalmente el stock como referencia. Las recepciones posteriores aún pueden generar diferencias que deben revisarse. La boleta sigue siendo un comprobante simulado.
 
 El técnico puede registrar y reponer insumos del Carro de Paro y del carro de tratamiento por separado, y preparar unidosis desde stock vigente. Cada preparación conserva su lote y rótulo imprimible. Las solicitudes de medicamentos controlados esperan autorización del químico farmacéutico antes de descontar stock y registrar la salida en el libro.
 
-Los pedidos y las alertas consideran el stock mínimo y las existencias vigentes de cada establecimiento; el máximo y el porcentaje crítico son opcionales. Como criterio provisional sujeto a validación de la profesora, la propuesta utiliza el mayor valor entre mínimo, consumo de los últimos 30 días y máximo configurado, y descuenta el stock vigente y los pedidos pendientes. El informe pide considerar el consumo, pero no especifica esta fórmula. El plazo del aviso de vencimiento se configura por establecimiento.
+Los pedidos y las alertas consideran el stock mínimo y las existencias vigentes de cada establecimiento; el máximo y el porcentaje crítico son opcionales. La fórmula provisional utiliza el mayor valor entre mínimo, consumo de los últimos 30 días y máximo configurado, y descuenta el stock vigente y los pedidos pendientes. El informe pide considerar el consumo, pero no especifica esta fórmula. El plazo del aviso de vencimiento se configura por establecimiento.
 
 Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler`, que debe mantenerse activo para la revisión diaria de alertas y descuadres del libro. Un descuadre es una señal para investigar, no identifica su causa por sí solo. Fuera de Docker se debe configurar el programador de Laravel en el servidor. El administrador también puede ejecutar una revisión desde la pantalla de alertas.
 
@@ -65,7 +65,7 @@ Docker Compose ejecuta el programador de Laravel mediante el servicio `scheduler
 └── .agents/skills/                    Guías locales del proyecto
 ```
 
-Los reportes se generan en memoria. El PDF admite hasta 1.000 filas para limitar el consumo; para más registros se pueden acotar los filtros o usar Excel. Falta medir rendimiento con volúmenes mayores y usuarios simultáneos. Las pruebas de seguridad y compatibilidad siguen pendientes.
+Los reportes se generan en memoria. El PDF admite hasta 1.000 filas para limitar el consumo; para más registros se pueden acotar los filtros o usar Excel. La [guía de ZAP y carga](GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md) explica cómo ejecutar las pruebas en una copia aislada. La compatibilidad entre navegadores sigue pendiente.
 
 Consulta el [contexto completo](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md) y el informe Eva 2 para los requisitos, diagramas y diseño aprobado. La aplicación y la base local aún no están desplegadas en AWS.
 

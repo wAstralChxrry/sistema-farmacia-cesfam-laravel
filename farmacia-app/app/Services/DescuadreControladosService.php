@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
 class DescuadreControladosService
 {
     /** Registra una alerta por cada descuadre vigente y evita duplicarla en revisiones posteriores. */
-    public function revisar(): void
+    public function revisar(?int $productoId = null): void
     {
-        $productos = DB::table('libro_controlados')->distinct()->pluck('producto_id');
+        $productos = DB::table('libro_controlados')->pluck('producto_id')->merge(DB::table('controlados_aperturas')->pluck('producto_id'))->unique()
+            ->when($productoId !== null, fn ($items) => $items->filter(fn ($id) => (int) $id === $productoId));
 
         foreach ($productos as $productoId) {
             DB::transaction(function () use ($productoId): void {
@@ -39,7 +40,7 @@ class DescuadreControladosService
     {
         $ultimos = DB::table('libro_controlados')->select('producto_id')->selectRaw('MAX(id) as id')->groupBy('producto_id');
 
-        return DB::table('libro_controlados as libro')->joinSub($ultimos, 'ultimo', fn ($join) => $join->on('ultimo.id', '=', 'libro.id'))
+        $salidas = DB::table('libro_controlados as libro')->joinSub($ultimos, 'ultimo', fn ($join) => $join->on('ultimo.id', '=', 'libro.id'))
             ->join('productos', 'productos.id', '=', 'libro.producto_id')
             ->when($productoId !== null, fn ($query) => $query->where('libro.producto_id', $productoId))
             ->leftJoin('lotes', 'lotes.producto_id', '=', 'productos.id')
@@ -47,6 +48,15 @@ class DescuadreControladosService
             ->select('productos.nombre as producto', 'libro.producto_id', 'libro.saldo_resultante as saldo_libro')
             ->selectRaw('COALESCE(SUM(existencias.cantidad), 0) as stock_actual')
             ->groupBy('productos.nombre', 'libro.producto_id', 'libro.saldo_resultante')
-            ->get()->filter(fn ($item) => (int) $item->saldo_libro !== (int) $item->stock_actual)->values();
+            ->get();
+        $aperturas = DB::table('controlados_aperturas as apertura')->join('productos', 'productos.id', '=', 'apertura.producto_id')
+            ->when($productoId !== null, fn ($query) => $query->where('apertura.producto_id', $productoId))
+            ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('libro_controlados')->whereColumn('libro_controlados.producto_id', 'apertura.producto_id'))
+            ->leftJoin('lotes', 'lotes.producto_id', '=', 'productos.id')->leftJoin('existencias', 'existencias.lote_id', '=', 'lotes.id')
+            ->select('productos.nombre as producto', 'apertura.producto_id', 'apertura.saldo_inicial as saldo_libro')
+            ->selectRaw('COALESCE(SUM(existencias.cantidad), 0) as stock_actual')
+            ->groupBy('productos.nombre', 'apertura.producto_id', 'apertura.saldo_inicial')->get();
+
+        return $salidas->concat($aperturas)->filter(fn ($item) => (int) $item->saldo_libro !== (int) $item->stock_actual)->values();
     }
 }

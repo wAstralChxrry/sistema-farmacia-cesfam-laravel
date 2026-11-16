@@ -7,6 +7,7 @@ use App\Rules\ChileanRut;
 use App\Services\AuditLogger;
 use App\Services\ComprobanteSimuladoService;
 use App\Services\DispensacionService;
+use App\Services\RespaldoTerceroService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class MostradorController extends Controller
             ->when($vendedor, fn ($query) => $query->where('productos.controlado', false))
             ->select('cuotas_paciente.*', 'productos.nombre as producto', 'programas_salud.nombre as programa')->get() : collect();
         $productos = DB::table('productos')->when($vendedor, fn ($query) => $query->where('controlado', false))->orderBy('nombre')->get();
+        $detalleRecetas = $paciente ? DB::table('receta_productos')->join('productos', 'productos.id', '=', 'receta_productos.producto_id')->whereIn('receta_id', $recetas->pluck('id'))->when($vendedor, fn ($query) => $query->where('productos.controlado', false))->select('receta_id', 'productos.nombre', 'productos.concentracion')->get()->groupBy('receta_id') : collect();
         $establecimientos = DB::table('establecimientos')->orderBy('nombre')->get();
         $propuestas = DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')->join('productos', 'productos.id', '=', 'lotes.producto_id')
             ->where('existencias.cantidad', '>', 0)->where('lotes.fecha_vencimiento', '>=', today()->toDateString())
@@ -40,7 +42,25 @@ class MostradorController extends Controller
             ->orderBy('lotes.fecha_vencimiento')->orderBy('lotes.id')->orderByDesc('existencias.ubicacion')->get()->unique(fn ($item) => $item->producto_id.':'.$item->establecimiento_id)->values();
         $solicitudId = (string) Str::uuid();
 
-        return view('mostrador.index', compact('paciente', 'recetas', 'cuotas', 'productos', 'establecimientos', 'propuestas', 'solicitudId'));
+        return view('mostrador.index', compact('paciente', 'recetas', 'cuotas', 'productos', 'establecimientos', 'propuestas', 'solicitudId', 'detalleRecetas'));
+    }
+
+    public function registrarProductosReceta(int $id, Request $request): RedirectResponse
+    {
+        $data = $request->validate(['productos' => ['required', 'array', 'min:1', 'max:50'], 'productos.*' => ['required', 'integer', 'distinct', 'exists:productos,id']]);
+        DB::transaction(function () use ($id, $request, $data): void {
+            $receta = DB::table('recetas')->where('id', $id)->where('paciente_id', $request->session()->get('mostrador.paciente_id'))->lockForUpdate()->first();
+            abort_unless($receta, 404);
+            if (DB::table('receta_productos')->where('receta_id', $id)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['receta' => 'La receta ya tiene detalle y no puede modificarse desde aquí.']);
+            }
+            foreach ($data['productos'] as $producto) {
+                DB::table('receta_productos')->insert(['receta_id' => $id, 'producto_id' => $producto]);
+            }
+            app(AuditLogger::class)->record('receta.productos_registrados', details: ['productos' => array_map('intval', $data['productos'])], actor: $request->user(), entity: 'recetas', entityId: $id);
+        });
+
+        return redirect()->route('mostrador.index')->with('status', 'Medicamentos de la receta registrados.');
     }
 
     public function buscar(Request $request): RedirectResponse
@@ -121,11 +141,13 @@ class MostradorController extends Controller
             app(AuditLogger::class)->record('authorization.denied', details: ['motivo' => 'documento_tercero_restringido'], actor: $request->user(), entity: 'dispensaciones', entityId: $id);
             abort(403);
         }
-        $path = DB::table('terceros_retiro')->where('dispensacion_id', $id)->value('documento_ruta');
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        $tercero = DB::table('terceros_retiro')->where('dispensacion_id', $id)->first(['documento_ruta', 'documento_disco']);
+        abort_unless($tercero && $tercero->documento_ruta, 404);
+        $disco = RespaldoTerceroService::disco($tercero->documento_disco);
+        abort_unless(Storage::disk($disco)->exists($tercero->documento_ruta), 404);
         app(AuditLogger::class)->record('tercero.documento_consultado', actor: $request->user(), entity: 'dispensaciones', entityId: $id);
 
-        return Storage::disk('local')->download($path);
+        return Storage::disk($disco)->download($tercero->documento_ruta);
     }
 
     public function historialTerceros(): View

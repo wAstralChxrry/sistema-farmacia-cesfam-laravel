@@ -103,6 +103,8 @@ La imagen configura PHP con 512 MB por proceso para la exportación PDF. Si ya e
 - Las remesas permiten registrar una guía con productos y lotes, exigir una observación ante diferencias y actualizar el stock de bodega con movimientos y auditoría. Su aceptación funcional está pendiente.
 - El mostrador registra entregas gratuitas con cuota de un programa habilitado y emite un comprobante simulado `SIM-`; no se conecta a un proveedor de boleta electrónica. Los códigos GES, AUGE y CRONICO habilitados en `config/dispensacion.php` deben confirmarse contra el catálogo utilizado.
 - Los controlados, recetas de retención y excesos justificados quedan pendientes hasta que un químico farmacéutico distinto los autorice. Las salidas controladas se registran en el libro y sus correcciones se agregan como nuevos asientos.
+- Antes de dispensar se necesita registrar los productos prescritos. Las recetas antiguas quedan sin detalle hasta que un técnico o químico lo registre; no se deducen productos de los movimientos anteriores.
+- Un químico puede registrar una apertura de libro por producto antes de la primera salida. Para conciliar un descuadre confirma con contraseña el saldo y el stock observados, indica un motivo y selecciona un lote de referencia; puede asociar una remesa del mismo lote. El ajuste es global y esas referencias no prueban por sí solas la causa. Los productos históricos sin apertura conservan una referencia provisional. Las alertas anteriores permanecen para revisión administrativa.
 - Los carros de Paro y tratamiento registran sus insumos por separado, con reposiciones y ajustes con responsable y fecha. La revisión de alertas también evalúa sus insumos. Las unidosis descuentan stock FEFO y conservan los datos del rótulo; las de medicamentos controlados esperan autorización farmacéutica y generan una salida vinculada al libro.
 
 Para cargar una muestra optativa en desarrollo, ejecuta `docker compose exec app php artisan db:seed --class=DemoMostradorSeeder --no-interaction`. La muestra no modifica registros existentes y permite buscar el RUT `12.345.678-5` en Mostrador con una cuenta de vendedor, técnico o químico farmacéutico.
@@ -113,11 +115,15 @@ Para añadir ejemplos ficticios AUGE y crónico, después ejecuta `docker compos
 
 Las migraciones son la forma habitual de crear o actualizar la estructura. `database/esquema_mysql.sql` reúne el esquema y permisos iniciales **para importar en una base MySQL vacía**; no actualiza una base existente y no incluye usuarios ni datos operacionales.
 
-El archivo SQL precede a las historias posteriores a HU-03. Después de importarlo en una base vacía, ejecuta las migraciones pendientes antes de usar la aplicación.
+El archivo SQL incluye las migraciones, roles y permisos vigentes al generarlo. Después de importarlo en una base vacía, ejecuta `php artisan migrate` para aplicar cualquier migración posterior. No contiene cuentas ni datos de pacientes.
 
 El MER del informe usa `usuarios` y `auditoria_log`; el código conserva los nombres Laravel `users` y `audit_events`. También existen diferencias de nombres y longitudes de campos. Los disparadores del libro impiden `UPDATE` y `DELETE`, pero requieren privilegios apropiados y no reemplazan la seguridad de la base.
 
-AWS todavía no está desplegado ni validado. Antes de usar el SQL en RDS deben revisarse la versión, los permisos y la configuración necesaria para los disparadores.
+AWS todavía no está desplegado ni validado. La preparación y sus comprobaciones pendientes están en [Preparación para AWS](PREPARACION-AWS.md). Antes de usar el SQL en RDS deben revisarse la versión, los permisos y la configuración necesaria para los disparadores.
+
+Las respuestas de la aplicación incluyen protección contra inserción en marcos y `nosniff`. La CSP usa un nonce para los scripts de las vistas; conserva `unsafe-eval` y estilos en línea por compatibilidad con Alpine, por lo que aún requiere endurecimiento. La configuración PHP y Nginx oculta la versión de PHP al reconstruir la imagen. Antes del despliegue deben verificarse HTTPS, cookies seguras, cabeceras y la política CSP en la configuración real del proxy.
+
+Los respaldos de terceros usan `TERCEROS_DISK=local` por defecto. Para archivos nuevos en AWS se puede configurar `TERCEROS_DISK=s3` junto con un bucket privado, IAM de mínimo privilegio y cifrado. Cada registro conserva su disco: cambiar la configuración no traslada los archivos locales existentes. Deben migrarse y verificarse por separado. El `compose.yaml` es solo para desarrollo y no debe usarse directamente como configuración de producción en EC2.
 
 ## Pruebas y calidad
 
@@ -130,7 +136,9 @@ Las pruebas usan una base aislada; no las apuntes a una base con datos de trabaj
 ..\.tools\composer.cmd audit --no-interaction
 ```
 
-La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión de integración más reciente aprobó 129 pruebas y 1025 aserciones. Las pruebas automatizadas no sustituyen la aceptación funcional ni las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
+La suite se ejecuta con SQLite en memoria según `phpunit.xml`; para ejecutarla completa usa `..\.tools\php.cmd artisan test`. La revisión aislada más reciente aprobó 144 pruebas y 1.155 aserciones. Las pruebas automatizadas no sustituyen las pruebas de rendimiento, seguridad y compatibilidad previstas en el informe. No apuntes las pruebas a una base de trabajo.
+
+Una prueba aislada con MySQL y 20 clientes durante un minuto completó 266 dispensaciones sin errores, con p95 de 851 ms; se comprobaron stock, cuota y comprobantes. ZAP analizó pasivamente 21 vistas autenticadas de los cuatro roles. Los resultados y sus límites están en la guía de AWS. Siguen pendientes la medición en AWS, el análisis activo autenticado y la comprobación en Chrome, Edge y Firefox.
 
 En la revisión del 14 de noviembre de 2026, `composer audit --locked` informó el aviso de baja gravedad `GHSA-63hm-g96r-2m2q` para la versión instalada de Laravel. La actualización requiere verificarse antes de aplicarla; no se debe interpretar el resultado de las pruebas como una auditoría de seguridad completa.
 

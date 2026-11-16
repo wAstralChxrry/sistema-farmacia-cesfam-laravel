@@ -42,6 +42,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
     });
     Route::get('/entregas-terceros', [MostradorController::class, 'historialTerceros'])->middleware(['role:tecnico_farmacia', 'permission:dispensacion.gestionar'])->name('terceros.index');
+    Route::post('/mostrador/recetas/{id}/productos', [MostradorController::class, 'registrarProductosReceta'])->whereNumber('id')->middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->name('mostrador.receta.productos');
 
     Route::middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:carro.consultar'])->group(function (): void {
         Route::get('/carro-paro', [CarroParoController::class, 'index'])->name('carro.index');
@@ -111,6 +112,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/autorizaciones/{id}', [ControladosController::class, 'autorizar'])->whereNumber('id')->name('controlados.autorizar');
     });
     Route::middleware(['role:quimico_farmaceutico', 'permission:controlados.corregir'])->group(function (): void {
+        Route::post('/controlados/conciliar', [ControladosController::class, 'conciliar'])->name('controlados.conciliar');
+        Route::post('/controlados/apertura', [ControladosController::class, 'apertura'])->name('controlados.apertura');
         Route::get('/controlados/{id}/corregir', [ControladosController::class, 'correccion'])->whereNumber('id')->name('controlados.correccion');
         Route::post('/controlados/{id}/corregir', [ControladosController::class, 'corregir'])->whereNumber('id')->name('controlados.corregir');
     });
