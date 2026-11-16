@@ -52,7 +52,7 @@ El archivo `docker/nginx/proxy-https.example.conf` muestra un proxy Nginx en la 
 ## Comprobaciones pendientes
 
 - Completar los flujos pendientes en AWS y probar una restauración integral de la aplicación; las pruebas puntuales de RDS y S3 están registradas en el contexto.
-- Observar la ejecución programada de alertas y la renovación automática real del certificado. Repetir la prueba de carga sobre el entorno de AWS y ampliar la revisión ZAP a los flujos que modifican datos, además de comprobar Chrome, Edge y Firefox.
+- La ejecución programada de alertas y las pruebas de carga en AWS no se observaron. Para la demo, el equipo decidió cerrar la revisión de ZAP con el alcance registrado y descartar las pruebas en Chrome, Edge y Firefox; estas no se consideran realizadas. La renovación automática del certificado tampoco se observó, aunque sí se verificó una renovación manual.
 - Revisar la CSP: aún permite `unsafe-eval` y estilos en línea por Alpine. Validar la configuración de seguridad final del proxy.
 - El comprobante es simulado, no una boleta electrónica de proveedor. El aviso de seguridad de Laravel sigue pendiente por decisión del equipo.
 

@@ -20,10 +20,10 @@ Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia 
 | CP-12 | Filtros y exportaciones; volumen grande en tiempo razonable. | `Hu11Hu12FlujosTest.php` cubre filtros, PDF y Excel. | PDF y Excel abiertos en AWS con datos de muestra; falta medir exportación grande. |
 | CP-13 | Con 20 usuarios, p95 inferior a 3000 ms en mostrador con k6. | k6 local, MySQL aislado, 20 sesiones durante 60 s: p95 124,4 ms, 877 entregas y cero errores HTTP. | Aprobado para este ensayo local; falta medir en AWS y con usuarios distintos. |
 | CP-14 | Dispensación en cinco pasos o menos y presentación en PC/tablet. | Existen flujos automatizados; no hay medición completa de pasos y usabilidad. | Pendiente. |
-| CP-15 | Compatibilidad Chrome, Edge y Firefox. | Se abrió el login con Chromium de Playwright en tamaño de tableta, se verificó el formato del RUT y se corrigió un bloqueo CSP de Boost. No se probaron los tres navegadores ni el sistema completo. | Pendiente. |
+| CP-15 | Compatibilidad Chrome, Edge y Firefox. | Se abrió el login con Chromium de Playwright en tamaño de tableta, se verificó el formato del RUT y se corrigió un bloqueo CSP de Boost. No se probaron los tres navegadores ni el sistema completo. | Descartado para la demo por decisión del equipo; no ejecutado. |
 | CP-16 | API de boleta: éxito, timeout y reintento. | Se prueba el comprobante simulado en `Hu07ComprobanteSimuladoTest.php`. | No cumple literalmente: no hay API de proveedor. |
 | CP-17 | Rechazar formulario sin CSRF. | `ProteccionCsrfTest.php` activa expresamente el middleware: cuatro pruebas y 14 comprobaciones. Por HTTP real aislado, login devolvió 419 sin token o con token incorrecto y continuó con uno válido. | Probado en login y cierre de sesión; no se inspeccionó individualmente cada formulario. |
-| CP-18 | ZAP sin hallazgos altos ni críticos. | Análisis activo autenticado limitado a GET de reportes, además de análisis pasivo local; sin alertas altas en ese alcance. | Parcial; no acredita el análisis completo de la aplicación. |
+| CP-18 | ZAP sin hallazgos altos ni críticos. | Análisis activo autenticado limitado a GET de reportes, además de análisis pasivo local; sin alertas altas en ese alcance. | Cerrado para la demo con alcance parcial; no acredita toda la aplicación. |
 | CP-19 | Datos obligatorios, código único y stock por categoría y ubicación. | `Hu02CatalogoTest.php`. | Probado en aplicación. |
 | CP-20 | FEFO, bloqueo de vencidos y traspaso con stock suficiente. | `Hu03InventarioServiceTest.php`; existe una revisión anterior con MySQL aislado. | Probado en aplicación; repetir en el entorno final. |
 
@@ -61,7 +61,7 @@ El análisis se limitó a una ruta y una sesión; no permite declarar aprobado C
 
 ## Comprobación en Chromium — 16 de noviembre de 2026
 
-En una copia local aislada se abrió el login con Chromium de Playwright, se ingresó como administrador y se comprobaron las vistas de Inventario y Reportes. Esta revisión no incluyó todos los flujos ni las versiones instaladas de Chrome, Edge o Firefox, que no estaban disponibles en el entorno. CP-15 sigue pendiente.
+En una copia local aislada se abrió el login con Chromium de Playwright, se ingresó como administrador y se comprobaron las vistas de Inventario y Reportes. Esta revisión no incluyó todos los flujos ni las versiones instaladas de Chrome, Edge o Firefox, que no estaban disponibles en el entorno. CP-15 se descartó para la demo por decisión del equipo y no se considera aprobado.
 
 ## Construcción limpia de la imagen — 16 de noviembre de 2026
 
