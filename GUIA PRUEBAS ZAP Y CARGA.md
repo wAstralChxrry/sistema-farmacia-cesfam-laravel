@@ -1,6 +1,6 @@
 # Pruebas locales con ZAP y k6
 
-> **Estado:** procedimiento para una copia aislada. Los resultados históricos y sus límites se describen en [Seguimiento de pruebas](farmacia-app/RESULTADOS-DE-PRUEBAS.md). En esta revisión no se ejecutaron el escaneo activo autenticado de ZAP ni el procedimiento completo de k6; los pasos de esas secciones quedan pendientes de verificar. La evidencia de AWS de esta sesión está en el [contexto del proyecto](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md).
+> **Estado:** procedimiento para una copia aislada. Los resultados históricos y sus límites se describen en [Seguimiento de pruebas](farmacia-app/RESULTADOS-DE-PRUEBAS.md). Se ejecutaron k6 y un análisis activo autenticado de ZAP limitado a reportes; los resultados y su alcance están en la matriz de pruebas. La evidencia de AWS de esta sesión está en el [contexto del proyecto](PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md).
 
 Esta guía usa una **copia temporal**, otra base de datos y el puerto `8011`. La aplicación habitual sigue en `8010`. Los ataques de ZAP y las dispensaciones de k6 pueden modificar datos: no los apuntes a tu base de trabajo, a AWS ni a otro sistema.
 
@@ -94,7 +94,7 @@ docker compose -p cesfam-pruebas -f compose.yaml -f compose.pruebas.yaml exec -T
   app php -d memory_limit=512M vendor/bin/phpunit
 ```
 
-En la revisión de documentación del 16 de noviembre de 2026, la suite pasó **151 pruebas y 1.177 comprobaciones** en esta copia. También se comprobaron las migraciones MySQL, la carga de usuarios y muestras, y la respuesta HTTP del login. Se usaron imágenes existentes; no se verificó una construcción desde cero. Estos resultados no equivalen a una prueba de carga en AWS.
+En la revisión de documentación del 16 de noviembre de 2026, la suite pasó **151 pruebas y 1.177 comprobaciones** en esta copia. También se comprobaron las migraciones MySQL, la carga de usuarios y muestras, y la respuesta HTTP del login. Para esa suite se usaron imágenes existentes. En una comprobación posterior se construyó la imagen de aplicación sin caché y se verificó `artisan --version`; esa comprobación no repitió el flujo completo con la imagen nueva. Estos resultados no equivalen a una prueba de carga en AWS.
 
 ## 2. Revisar seguridad con ZAP
 

@@ -45,8 +45,8 @@ Esta evidencia describe una demo académica, no garantiza disponibilidad permane
 ## Qué sigue
 
 - Comprobar los flujos pendientes de la tabla en AWS y registrar resultados, especialmente controlados, remesas y unidosis.
-- Observar la ejecución programada de alertas y la renovación automática real del certificado; verificar que el laboratorio siga activo.
-- Repetir pruebas de carga en el entorno objetivo, revisar seguridad y compatibilidad en Chrome, Edge y Firefox. El plan y sus límites están en la [guía de pruebas](GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md).
+- Observar la ejecución programada de alertas y verificar que el laboratorio siga activo.
+- Repetir las pruebas de carga en AWS y ampliar la revisión de seguridad y compatibilidad. La guía y sus resultados están en [pruebas de seguridad y carga](GUIA%20PRUEBAS%20ZAP%20Y%20CARGA.md).
 - Mantener separados los privilegios de operación y de migración de base de datos; revisar restauraciones completas, seguridad y costos antes de cualquier uso distinto de la demo.
 
 ## Dónde buscar
