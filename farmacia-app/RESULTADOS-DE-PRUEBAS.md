@@ -2,7 +2,7 @@
 
 Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia disponible en el proyecto. Una prueba automatizada puede cubrir solo una parte del caso; tener el archivo no demuestra que todos sus escenarios estén aprobados. No se emplearon datos reales.
 
-**Referencia de ejecución:** el 16 de noviembre de 2026 la suite aislada sobre SQLite pasó 151 pruebas y 1177 comprobaciones. La tabla identifica los archivos asociados a esa ejecución, no una medición de cobertura porcentual. Las pruebas de navegador y AWS indicadas como pendientes no se consideran aprobadas.
+**Referencia de ejecución:** el 16 de noviembre de 2026 la suite aislada sobre SQLite pasó 151 pruebas y 1177 comprobaciones. La tabla identifica los archivos asociados a esa ejecución, no una medición de cobertura porcentual. La evidencia puntual de AWS está en el [contexto del proyecto](../PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md); no acredita todos los escenarios ni la compatibilidad entre navegadores.
 
 | Caso | Resultado esperado | Evidencia o diferencia | Estado |
 | --- | --- | --- | --- |
@@ -11,13 +11,13 @@ Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia 
 | CP-03 | Menú correspondiente al rol. | `Hu01AccessTest.php`; ZAP recorrió vistas con las cuatro cuentas ficticias. | Probado parcialmente; falta compatibilidad de navegador. |
 | CP-04 | Remesa exige datos y registra diferencias y stock. | `Hu04RemesasTest.php`. | Probado en aplicación. |
 | CP-05 | Propuesta editable, orden y registro en historial. | `Hu05Hu06ReposicionTest.php`; fórmula y plantilla son provisionales. | Probado parcialmente. |
-| CP-06 | Alertas de stock y vencimiento por establecimiento. | `Hu05Hu06ReposicionTest.php`; el programador debe estar activo. | Probado parcialmente; comprobar ejecución programada en AWS. |
-| CP-07 | Cuota, FEFO, descuento y boleta. | `Hu07DispensacionServiceTest.php`, `Hu07MostradorTest.php`; el comprobante es simulado. | Probado parcialmente; no existe proveedor electrónico. |
+| CP-06 | Alertas de stock y vencimiento por establecimiento. | `Hu05Hu06ReposicionTest.php`; el programador debe estar activo. | Revisión manual y programación comprobadas en AWS; ejecución automática pendiente. |
+| CP-07 | Cuota, FEFO, descuento y boleta. | `Hu07DispensacionServiceTest.php`, `Hu07MostradorTest.php`; el comprobante es simulado. | Probado parcialmente en AWS con comprobante simulado; no existe proveedor electrónico. |
 | CP-08 | El QF no autoriza su propio registro. | `Hu08ServiciosTest.php`. | Probado en aplicación. |
-| CP-09 | Datos de tercero y respaldo PDF/PNG cuando corresponda. | `Hu08Hu09RevisionTest.php`, con almacenamiento S3 simulado en pruebas. | Probado parcialmente; S3 real pendiente. |
+| CP-09 | Datos de tercero y respaldo PDF/PNG cuando corresponda. | `Hu08Hu09RevisionTest.php`, con almacenamiento S3 simulado en pruebas. | Probado parcialmente; en la demo se subió y descargó un documento ficticio con S3 real. |
 | CP-10 | Alertas de carro, descuento y rótulo de unidosis. | `Hu10ServiciosTest.php`, `Hu10RutasTest.php`, `CarrosSeparadosTest.php`. | Probado en aplicación. |
 | CP-11 | Indicadores correctos y actualización en un minuto o menos. | `Hu11Hu12FlujosTest.php` comprueba indicadores. | Parcial; falta medir actualización temporal. |
-| CP-12 | Filtros y exportaciones; volumen grande en tiempo razonable. | `Hu11Hu12FlujosTest.php` cubre filtros, PDF y Excel. | Parcial; falta medir exportación grande. |
+| CP-12 | Filtros y exportaciones; volumen grande en tiempo razonable. | `Hu11Hu12FlujosTest.php` cubre filtros, PDF y Excel. | PDF y Excel abiertos en AWS con datos de muestra; falta medir exportación grande. |
 | CP-13 | Con 20 usuarios, p95 inferior a 3000 ms en mostrador con k6. | Cliente HTTP local, MySQL temporal, 20 sesiones y 60 s: p95 851 ms, 266 entregas y cero errores. Se comprobó el descuento de cuota y stock. | Parcial: se usó Node, no k6; falta repetir en AWS. |
 | CP-14 | Dispensación en cinco pasos o menos y presentación en PC/tablet. | Existen flujos automatizados; no hay medición completa de pasos y usabilidad. | Pendiente. |
 | CP-15 | Compatibilidad Chrome, Edge y Firefox. | Se abrió el login con Chromium de Playwright en tamaño de tableta, se verificó el formato del RUT y se corrigió un bloqueo CSP de Boost. No se probaron los tres navegadores ni el sistema completo. | Pendiente. |
