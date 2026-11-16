@@ -2,7 +2,7 @@
     @include('layouts.sidebar-menu')
 </aside>
 
-<div x-show="mobileNavOpen" x-cloak class="fixed inset-0 z-40 bg-slate-950/40 sm:hidden" @click="mobileNavOpen = false">
+<div id="navegacion-movil" x-show="mobileNavOpen" x-cloak class="fixed inset-0 z-40 bg-slate-950/40 sm:hidden" @click="mobileNavOpen = false" @keydown.escape.window="mobileNavOpen = false">
     <aside class="h-full w-72 max-w-[85vw] bg-white shadow-xl" @click.stop>
         @include('layouts.sidebar-menu')
     </aside>
