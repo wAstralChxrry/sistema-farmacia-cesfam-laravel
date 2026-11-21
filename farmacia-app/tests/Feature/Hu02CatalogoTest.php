@@ -12,6 +12,41 @@ class Hu02CatalogoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_producto_genera_sku_y_valida_sku_y_precio(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $this->actingAs($admin)->post('/categorias', ['nombre' => 'Productos de prueba']);
+        $categoria = DB::table('categorias')->where('nombre', 'Productos de prueba')->value('id');
+        $data = ['nombre' => 'Producto uno', 'categoria_id' => $categoria, 'codigo_barras' => 'BARRA-1', 'stock_minimo' => 0, 'precio_inicial' => '125.50'];
+        $this->post('/productos', $data)->assertRedirect('/productos');
+        $producto = DB::table('productos')->where('codigo_barras', 'BARRA-1')->first();
+        $this->assertNotEmpty($producto->sku);
+        $this->assertEquals(125.50, $producto->precio_inicial);
+        $this->post('/productos', [...$data, 'codigo_barras' => 'BARRA-2', 'sku' => $producto->sku])->assertSessionHasErrors('sku');
+        $this->post('/productos', [...$data, 'codigo_barras' => 'BARRA-2', 'precio_inicial' => '-1'])->assertSessionHasErrors('precio_inicial');
+        $this->put("/productos/{$producto->id}", $data)->assertRedirect('/productos');
+        $this->assertSame($producto->sku, DB::table('productos')->where('id', $producto->id)->value('sku'));
+    }
+
+    public function test_desactivar_y_reactivar_conserva_producto_stock_e_historial_y_exige_administrador(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $this->actingAs($admin)->post('/categorias', ['nombre' => 'Familia de prueba']);
+        $categoria = DB::table('categorias')->where('nombre', 'Familia de prueba')->value('id');
+        $this->post('/productos', ['nombre' => 'Medicamento', 'categoria_id' => $categoria, 'codigo_barras' => 'ABC', 'stock_minimo' => 0]);
+        $producto = DB::table('productos')->where('codigo_barras', 'ABC')->value('id');
+        $this->post('/establecimientos', ['codigo' => 'CES', 'nombre' => 'Centro']);
+        $centro = DB::table('establecimientos')->where('codigo', 'CES')->value('id');
+        $this->post('/existencias', ['producto_id' => $producto, 'establecimiento_id' => $centro, 'numero_lote' => 'L1', 'fecha_vencimiento' => '2030-01-01', 'ubicacion' => 'BODEGA', 'cantidad' => 5]);
+        $this->patch("/productos/{$producto}/estado", ['activo' => 0])->assertRedirect('/productos');
+        $this->assertDatabaseHas('productos', ['id' => $producto, 'activo' => false]);
+        $this->assertDatabaseHas('existencias', ['establecimiento_id' => $centro, 'cantidad' => 5]);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'product.deactivated', 'entidad_id' => $producto]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Vendedor]))->patch("/productos/{$producto}/estado", ['activo' => 1])->assertForbidden();
+        $this->actingAs($admin)->patch("/productos/{$producto}/estado", ['activo' => 1])->assertRedirect('/productos');
+        $this->assertDatabaseHas('productos', ['id' => $producto, 'activo' => true]);
+    }
+
     public function test_categoria_vacia_requiere_dos_confirmaciones_y_registra_eliminacion(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Administrador]);

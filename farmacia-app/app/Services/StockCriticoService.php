@@ -28,6 +28,7 @@ class StockCriticoService
         $productos = DB::table('productos')->leftJoin('stock_objetivos', function ($join) use ($establecimiento): void {
             $join->on('stock_objetivos.producto_id', '=', 'productos.id')->where('stock_objetivos.establecimiento_id', '=', $establecimiento);
         })
+            ->where('productos.activo', true)
             ->select('productos.id', 'productos.nombre', 'productos.concentracion', 'productos.unidades_por_lote', 'productos.stock_minimo', 'stock_objetivos.stock_maximo')
             ->orderBy('productos.nombre')->get();
         $resultados = [];

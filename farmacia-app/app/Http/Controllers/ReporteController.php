@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ExportacionExcelService;
 use App\Services\HistorialReportesService;
+use App\Services\KardexService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,6 +17,59 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReporteController extends Controller
 {
+    public function kardex(Request $request, KardexService $kardex): View
+    {
+        $filtros = $this->validarKardex($request);
+        $historico = ($filtros['vista'] ?? 'movimientos') === 'historico';
+        $descuadres = $historico && $kardex->hayDescuadresActuales();
+        $filtros['corte'] = $filtros['corte'] ?? today()->toDateString();
+        $resultados = ($historico ? $kardex->historico($filtros) : $kardex->movimientos($filtros))->paginate(25)->withQueryString();
+        $productos = DB::table('productos')->select('id', 'nombre', 'concentracion')->orderBy('nombre')->get();
+        $establecimientos = DB::table('establecimientos')->select('id', 'nombre')->orderBy('nombre')->get();
+        $usuarios = DB::table('users')->select('id', 'name')->orderBy('name')->get();
+
+        return view('reportes.kardex', compact('filtros', 'historico', 'descuadres', 'resultados', 'productos', 'establecimientos', 'usuarios'));
+    }
+
+    public function exportarKardex(Request $request, KardexService $kardex): StreamedResponse
+    {
+        $filtros = $this->validarKardex($request);
+        $filtros['corte'] = $filtros['corte'] ?? today()->toDateString();
+        $historico = ($filtros['vista'] ?? 'movimientos') === 'historico';
+        $descuadres = $historico && $kardex->hayDescuadresActuales();
+        $rows = $historico ? $kardex->historico($filtros) : $kardex->movimientos($filtros);
+
+        return response()->streamDownload(function () use ($rows, $historico, $filtros, $descuadres): void {
+            $file = fopen('php://output', 'w');
+            fwrite($file, "\xEF\xBB\xBF");
+            fputcsv($file, $historico
+                ? ['Fecha de corte', 'Producto', 'Concentración', 'Lote', 'Vencimiento', 'Establecimiento', 'Ubicación', 'Saldo según movimientos', 'Movimientos desconocidos', 'Conciliación actual global']
+                : ['Fecha', 'Tipo', 'Producto', 'Concentración', 'Lote', 'Vencimiento', 'Establecimiento', 'Ubicación', 'Cantidad', 'Usuario', 'Referencia tipo', 'Referencia ID'], ',', '"', '');
+            foreach ($rows->cursor() as $row) {
+                $fields = $historico
+                    ? [$filtros['corte'], $row->producto, $row->concentracion, $row->numero_lote, $row->fecha_vencimiento, $row->establecimiento, $row->ubicacion, $row->saldo, $row->desconocidos, $descuadres ? 'Hay diferencias; revisar historial' : 'Sin diferencias detectadas; no acredita integridad histórica']
+                    : [$row->created_at, $row->tipo, $row->producto, $row->concentracion, $row->numero_lote, $row->fecha_vencimiento, $row->establecimiento, $row->ubicacion, $row->cantidad, $row->usuario, $row->referencia_tipo, $row->referencia_id];
+                fputcsv($file, array_map(fn ($value) => is_string($value) && preg_match('/^[\s]*[=+@\-\t\r]/u', $value) ? "'".$value : $value, $fields), ',', '"', '');
+            }
+            fclose($file);
+        }, $historico ? 'inventario-historico.csv' : 'kardex.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function validarKardex(Request $request): array
+    {
+        return $request->validate([
+            'vista' => ['nullable', Rule::in(['movimientos', 'historico'])],
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('desde'), ['after_or_equal:desde'])],
+            'corte' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'producto' => ['nullable', 'integer', Rule::exists('productos', 'id')],
+            'establecimiento' => ['nullable', 'integer', Rule::exists('establecimientos', 'id')],
+            'usuario' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            'lote' => ['nullable', 'string', 'max:100'],
+            'sentido' => ['nullable', Rule::in(['entrada', 'salida'])],
+        ]);
+    }
+
     public function index(Request $request, HistorialReportesService $reportes): View
     {
         $filtros = $this->validar($request);

@@ -30,18 +30,24 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
         Route::get('/reportes/pdf', [ReporteController::class, 'pdf'])->name('reportes.pdf');
         Route::get('/reportes/excel', [ReporteController::class, 'excel'])->name('reportes.excel');
+        Route::get('/reportes/kardex', [ReporteController::class, 'kardex'])->name('reportes.kardex');
+        Route::get('/reportes/kardex/exportar', [ReporteController::class, 'exportarKardex'])->name('reportes.kardex.exportar');
     });
     Route::post('/session/keep-alive', fn () => response()->noContent())->name('session.keep-alive');
 
     Route::middleware(['role:vendedor,tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->group(function (): void {
         Route::get('/mostrador', [MostradorController::class, 'index'])->name('mostrador.index');
         Route::post('/mostrador/buscar', [MostradorController::class, 'buscar'])->name('mostrador.buscar');
+        Route::post('/mostrador/pacientes', [MostradorController::class, 'registrarPaciente'])->name('mostrador.paciente.store');
         Route::post('/mostrador', [MostradorController::class, 'store'])->name('mostrador.store');
         Route::post('/mostrador/{id}/comprobante', [MostradorController::class, 'emitir'])->whereNumber('id')->name('mostrador.comprobante');
+        Route::get('/mostrador/{id}/imprimir', [MostradorController::class, 'imprimir'])->whereNumber('id')->name('mostrador.imprimir');
         Route::get('/mostrador/{id}/documento-tercero', [MostradorController::class, 'documentoTercero'])->whereNumber('id')->name('mostrador.tercero.documento');
         Route::get('/mostrador/{id}', [MostradorController::class, 'show'])->whereNumber('id')->name('mostrador.show');
     });
     Route::get('/entregas-terceros', [MostradorController::class, 'historialTerceros'])->middleware(['role:tecnico_farmacia', 'permission:dispensacion.gestionar'])->name('terceros.index');
+    Route::post('/mostrador/recetas', [MostradorController::class, 'registrarReceta'])->middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->name('mostrador.receta.store');
+    Route::post('/mostrador/cuotas', [MostradorController::class, 'registrarCuota'])->middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->name('mostrador.cuota.store');
     Route::post('/mostrador/recetas/{id}/productos', [MostradorController::class, 'registrarProductosReceta'])->whereNumber('id')->middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:dispensacion.gestionar'])->name('mostrador.receta.productos');
 
     Route::middleware(['role:tecnico_farmacia,quimico_farmaceutico', 'permission:carro.consultar'])->group(function (): void {
@@ -91,6 +97,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/productos', [CatalogoController::class, 'save'])->name('productos.store');
         Route::get('/productos/{id}/editar', [CatalogoController::class, 'edit'])->whereNumber('id')->name('productos.edit');
         Route::put('/productos/{id}', [CatalogoController::class, 'save'])->whereNumber('id')->name('productos.update');
+        Route::patch('/productos/{id}/estado', [CatalogoController::class, 'toggleStatus'])->whereNumber('id')->name('productos.status');
         Route::post('/categorias', [CatalogoController::class, 'category'])->name('categorias.store');
         Route::put('/categorias/{id}', [CatalogoController::class, 'updateCategory'])->whereNumber('id')->name('categorias.update');
         Route::get('/categorias/{id}/eliminar', [CatalogoController::class, 'confirmCategoryDeletion'])->whereNumber('id')->name('categorias.delete.confirm');

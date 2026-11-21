@@ -8,11 +8,15 @@ use App\Services\AuditLogger;
 use App\Services\ComprobanteSimuladoService;
 use App\Services\DispensacionService;
 use App\Services\RespaldoTerceroService;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -32,7 +36,8 @@ class MostradorController extends Controller
             ->where('paciente_id', $paciente->id)->where('periodo', now()->format('Y-m'))
             ->when($vendedor, fn ($query) => $query->where('productos.controlado', false))
             ->select('cuotas_paciente.*', 'productos.nombre as producto', 'programas_salud.nombre as programa')->get() : collect();
-        $productos = DB::table('productos')->when($vendedor, fn ($query) => $query->where('controlado', false))->orderBy('nombre')->get();
+        $productos = DB::table('productos')->where('activo', true)->when($vendedor, fn ($query) => $query->where('controlado', false))->orderBy('nombre')->get();
+        $programas = $vendedor ? collect() : DB::table('programas_salud')->whereIn('codigo', config('dispensacion.programas_gratuidad', []))->orderBy('nombre')->get();
         $detalleRecetas = $paciente ? DB::table('receta_productos')->join('productos', 'productos.id', '=', 'receta_productos.producto_id')->whereIn('receta_id', $recetas->pluck('id'))->when($vendedor, fn ($query) => $query->where('productos.controlado', false))->select('receta_id', 'productos.nombre', 'productos.concentracion')->get()->groupBy('receta_id') : collect();
         $establecimientos = DB::table('establecimientos')->orderBy('nombre')->get();
         $propuestas = DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')->join('productos', 'productos.id', '=', 'lotes.producto_id')
@@ -42,17 +47,58 @@ class MostradorController extends Controller
             ->orderBy('lotes.fecha_vencimiento')->orderBy('lotes.id')->orderByDesc('existencias.ubicacion')->get()->unique(fn ($item) => $item->producto_id.':'.$item->establecimiento_id)->values();
         $solicitudId = (string) Str::uuid();
 
-        return view('mostrador.index', compact('paciente', 'recetas', 'cuotas', 'productos', 'establecimientos', 'propuestas', 'solicitudId', 'detalleRecetas'));
+        return view('mostrador.index', compact('paciente', 'recetas', 'cuotas', 'productos', 'programas', 'establecimientos', 'propuestas', 'solicitudId', 'detalleRecetas'));
+    }
+
+    public function registrarCuota(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'paciente_id' => ['required', 'integer', 'min:1'],
+            'programa_id' => ['required', 'integer', 'min:1'],
+            'producto_id' => ['required', 'integer', 'min:1'],
+            'periodo' => ['required', 'date_format:Y-m', Rule::in([now()->format('Y-m')])],
+            'cantidad_mensual' => ['required', 'integer', 'min:0', 'max:2147483647'],
+        ]);
+        if ((int) $data['paciente_id'] !== (int) $request->session()->get('mostrador.paciente_id')) {
+            throw ValidationException::withMessages(['paciente_id' => 'El paciente seleccionado cambió. Vuelve a buscarlo antes de registrar la cuota.']);
+        }
+        $key = [
+            'paciente_id' => (int) $data['paciente_id'], 'programa_id' => (int) $data['programa_id'],
+            'producto_id' => (int) $data['producto_id'], 'periodo' => $data['periodo'],
+        ];
+
+        try {
+            DB::transaction(function () use ($key, $data, $request): void {
+                $patient = DB::table('pacientes')->where('id', $key['paciente_id'])->first();
+                $product = DB::table('productos')->where('id', $key['producto_id'])->lockForUpdate()->first();
+                $program = DB::table('programas_salud')->where('id', $key['programa_id'])->first();
+                if (! $patient || ! $product || ! $product->activo || ! $program || ! in_array($program->codigo, config('dispensacion.programas_gratuidad', []), true)) {
+                    throw ValidationException::withMessages(['cuota' => 'Selecciona un paciente, producto activo y programa válidos.']);
+                }
+                if (DB::table('cuotas_paciente')->where($key)->exists()) {
+                    throw ValidationException::withMessages(['cuota' => 'Ya existe una cuota para este paciente, producto, programa y período.']);
+                }
+                $id = DB::table('cuotas_paciente')->insertGetId([...$key, 'cantidad_mensual' => (int) $data['cantidad_mensual'], 'cantidad_usada' => 0]);
+                app(AuditLogger::class)->record('cuota.created', details: ['programa_id' => $key['programa_id'], 'producto_id' => $key['producto_id'], 'periodo' => $key['periodo'], 'cantidad_mensual' => (int) $data['cantidad_mensual']], actor: $request->user(), entity: 'cuotas_paciente', entityId: $id);
+            });
+        } catch (QueryException $exception) {
+            if (DB::table('cuotas_paciente')->where($key)->exists()) {
+                throw ValidationException::withMessages(['cuota' => 'Ya existe una cuota para este paciente, producto, programa y período.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('mostrador.index')->with('status', 'Cuota mensual registrada.');
     }
 
     public function registrarProductosReceta(int $id, Request $request): RedirectResponse
     {
-        $data = $request->validate(['productos' => ['required', 'array', 'min:1', 'max:50'], 'productos.*' => ['required', 'integer', 'distinct', 'exists:productos,id']]);
+        $data = $request->validate(['productos' => ['required', 'array', 'min:1', 'max:50'], 'productos.*' => ['required', 'integer', 'distinct', Rule::exists('productos', 'id')->where('activo', true)]]);
         DB::transaction(function () use ($id, $request, $data): void {
             $receta = DB::table('recetas')->where('id', $id)->where('paciente_id', $request->session()->get('mostrador.paciente_id'))->lockForUpdate()->first();
             abort_unless($receta, 404);
             if (DB::table('receta_productos')->where('receta_id', $id)->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['receta' => 'La receta ya tiene detalle y no puede modificarse desde aquí.']);
+                throw ValidationException::withMessages(['receta' => 'La receta ya tiene detalle y no puede modificarse desde aquí.']);
             }
             foreach ($data['productos'] as $producto) {
                 DB::table('receta_productos')->insert(['receta_id' => $id, 'producto_id' => $producto]);
@@ -63,17 +109,109 @@ class MostradorController extends Controller
         return redirect()->route('mostrador.index')->with('status', 'Medicamentos de la receta registrados.');
     }
 
-    public function buscar(Request $request): RedirectResponse
+    public function registrarReceta(Request $request): RedirectResponse
+    {
+        $pacienteId = $request->session()->get('mostrador.paciente_id');
+        abort_unless($pacienteId && DB::table('pacientes')->where('id', $pacienteId)->exists(), 404);
+        $data = $request->validate([
+            'paciente_id' => ['required', 'integer', 'min:1'],
+            'numero' => ['required', 'string', 'max:30', 'unique:recetas,numero'],
+            'prescriptor' => ['required', 'string', 'max:100'],
+            'tipo' => ['required', 'in:ESTANDAR,RETENCION'],
+            'fecha_emision' => ['required', 'date_format:Y-m-d'],
+            'vigente_hasta' => ['required', 'date_format:Y-m-d', 'after_or_equal:fecha_emision'],
+        ]);
+        if ((int) $data['paciente_id'] !== (int) $pacienteId) {
+            throw ValidationException::withMessages(['paciente_id' => 'El paciente seleccionado cambió. Vuelve a buscarlo antes de registrar la receta.']);
+        }
+        try {
+            DB::transaction(function () use ($data, $pacienteId, $request): void {
+                $id = DB::table('recetas')->insertGetId([...$data, 'paciente_id' => $pacienteId]);
+                app(AuditLogger::class)->record('receta.created', actor: $request->user(), entity: 'recetas', entityId: $id);
+            });
+        } catch (QueryException $exception) {
+            if (DB::table('recetas')->where('numero', $data['numero'])->exists()) {
+                throw ValidationException::withMessages(['numero' => 'Ya existe una receta con este número.']);
+            }
+            throw $exception;
+        }
+
+        return redirect()->route('mostrador.index')->with('status', 'Receta registrada. Completa su detalle de medicamentos.');
+    }
+
+    public function buscar(Request $request): RedirectResponse|JsonResponse
     {
         $request->session()->forget('mostrador.paciente_id');
         $data = $request->validate(['rut' => ['required', 'string', 'max:12', new ChileanRut]]);
-        $paciente = DB::table('pacientes')->where('rut', ChileanRut::normalize($data['rut']))->first();
+        $coincidencias = DB::table('pacientes')->whereIn('rut', $this->variantesRut($data['rut']))->limit(2)->get();
+        if ($coincidencias->count() > 1) {
+            throw ValidationException::withMessages(['rut' => 'Existen registros duplicados para este RUT. Solicita su revisión antes de continuar.']);
+        }
+        $paciente = $coincidencias->first();
         if (! $paciente) {
-            return redirect()->route('mostrador.index')->with('paciente_no_encontrado', true);
+            if ($request->expectsJson()) {
+                $request->session()->flash('paciente_no_encontrado', true);
+                $request->session()->flashInput($data);
+
+                return response()->json(['encontrado' => false]);
+            }
+
+            return redirect()->route('mostrador.index')->withInput($data)->with('paciente_no_encontrado', true);
         }
         $request->session()->put('mostrador.paciente_id', $paciente->id);
 
+        if ($request->expectsJson()) {
+            return response()->json(['encontrado' => true]);
+        }
+
         return redirect()->route('mostrador.index');
+    }
+
+    public function registrarPaciente(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'rut' => ['required', 'string', 'max:12', new ChileanRut],
+            'nombre' => ['required', 'string', 'max:100'],
+            'telefono' => ['required', 'string', 'max:20'],
+        ]);
+        $variantes = $this->variantesRut($data['rut']);
+        $data['rut'] = $variantes[0];
+        $data['nombre'] = trim($data['nombre']);
+        $data['telefono'] = trim($data['telefono']);
+        if ($data['nombre'] === '' || $data['telefono'] === '') {
+            throw ValidationException::withMessages(['nombre' => 'Ingresa nombre y teléfono del paciente.']);
+        }
+        if (DB::table('pacientes')->whereIn('rut', $variantes)->exists()) {
+            throw ValidationException::withMessages(['rut' => 'Este paciente ya está registrado. Búscalo por su RUT.']);
+        }
+        try {
+            $id = DB::transaction(function () use ($data, $request): int {
+                $id = DB::table('pacientes')->insertGetId($data);
+                app(AuditLogger::class)->record('paciente.created', actor: $request->user(), entity: 'pacientes', entityId: $id);
+
+                return $id;
+            });
+        } catch (QueryException $exception) {
+            if (DB::table('pacientes')->whereIn('rut', $variantes)->exists()) {
+                throw ValidationException::withMessages(['rut' => 'Este paciente ya está registrado. Búscalo por su RUT.']);
+            }
+            throw $exception;
+        }
+        $request->session()->put('mostrador.paciente_id', $id);
+
+        return redirect()->route('mostrador.index')->with('status', 'Paciente registrado.');
+    }
+
+    /** @return list<string> */
+    private function variantesRut(string $rut): array
+    {
+        [$cuerpo, $digito] = explode('-', ChileanRut::normalize($rut), 2);
+        if (strlen($cuerpo) === 8 && str_starts_with($cuerpo, '0')) {
+            $cuerpo = substr($cuerpo, 1);
+        }
+        $canonico = $cuerpo.'-'.$digito;
+
+        return strlen($cuerpo) === 7 ? [$canonico, '0'.$canonico] : [$canonico];
     }
 
     public function store(Request $request, DispensacionService $service, ComprobanteSimuladoService $comprobante): RedirectResponse
@@ -133,6 +271,15 @@ class MostradorController extends Controller
         $tercero = $request->user()->role === UserRole::TecnicoFarmacia ? DB::table('terceros_retiro')->where('dispensacion_id', $id)->first() : null;
 
         return view('mostrador.show', compact('dispensacion', 'detalles', 'boleta', 'tercero'));
+    }
+
+    public function imprimir(int $id, Request $request): View
+    {
+        $datos = $this->show($id, $request)->getData();
+        abort_unless($datos['dispensacion']->estado === 'CONFIRMADA' && $datos['boleta'], 404);
+        app(AuditLogger::class)->record('comprobante.consultado_para_impresion', actor: $request->user(), entity: 'dispensaciones', entityId: $id);
+
+        return view('mostrador.imprimir', $datos);
     }
 
     public function documentoTercero(int $id, Request $request): StreamedResponse

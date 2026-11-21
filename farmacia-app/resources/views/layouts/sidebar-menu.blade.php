@@ -18,7 +18,21 @@
         <span class="inline sm:hidden min-[75rem]:inline">Dashboard</span>
     </a>
 
-    @foreach ($navigationModules as $module)
+    @php
+        $moduleGroups = [
+            'Datos maestros' => ['products'],
+            'Operaciones' => ['dispensing', 'shipments', 'orders', 'authorizations', 'third-party', 'crash-cart', 'controlled-ledger'],
+            'Inventario' => ['inventory'],
+            'Reportes y auditoría' => ['reports', 'audit'],
+            'Administración' => ['users', 'alerts'],
+        ];
+    @endphp
+    @foreach ($moduleGroups as $groupLabel => $groupKeys)
+        @php $groupModules = collect($navigationModules)->filter(fn ($module) => in_array($module['key'], $groupKeys, true)); @endphp
+        @if ($groupModules->isNotEmpty())
+            <div class="px-3 pt-4 pb-1 text-xs font-semibold uppercase text-[#475569] sm:hidden min-[75rem]:block">{{ $groupLabel }}</div>
+        @endif
+    @foreach ($groupModules as $module)
         @php
             $moduleRoute = match ($module['key']) {
                 'users' => 'users.index',
@@ -97,6 +111,7 @@
                 <span class="sr-only">Próximamente</span>
             </div>
         @endif
+    @endforeach
     @endforeach
 </nav>
 

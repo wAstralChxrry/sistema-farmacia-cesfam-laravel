@@ -7,6 +7,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -19,7 +20,7 @@ class CatalogoController extends Controller
         $categories = DB::table('categorias')->orderBy('nombre')->get();
         $products = DB::table('productos')->join('categorias', 'categorias.id', '=', 'productos.categoria_id')
             ->select('productos.*', 'categorias.nombre as categoria')
-            ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('productos.nombre', 'like', '%'.$request->query('q').'%')->orWhere('codigo_barras', 'like', '%'.$request->query('q').'%')))
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($q) => $q->where('productos.nombre', 'like', '%'.$request->query('q').'%')->orWhere('codigo_barras', 'like', '%'.$request->query('q').'%')->orWhere('sku', 'like', '%'.$request->query('q').'%')))
             ->when($request->filled('categoria'), fn ($q) => $q->where('categoria_id', $request->query('categoria')))
             ->orderBy('productos.nombre')->paginate(15)->withQueryString();
 
@@ -48,6 +49,8 @@ class CatalogoController extends Controller
             'nombre' => ['required', 'string', 'max:150'],
             'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')],
             'codigo_barras' => ['required', 'string', 'max:100', Rule::unique('productos', 'codigo_barras')->ignore($id)],
+            'sku' => ['nullable', 'string', 'max:100', Rule::unique('productos', 'sku')->ignore($id)],
+            'precio_inicial' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
             'concentracion' => ['nullable', 'string', 'max:100'],
             'forma_farmaceutica' => ['nullable', 'string', 'max:100'],
             'controlado' => ['nullable', 'boolean'],
@@ -64,10 +67,12 @@ class CatalogoController extends Controller
         $data['controlado'] = $request->boolean('controlado');
         DB::transaction(function () use ($data, $id): void {
             if ($id === null) {
+                $data['sku'] = $data['sku'] ?? 'SKU-'.Str::uuid();
                 $productId = DB::table('productos')->insertGetId([...$data, 'created_at' => now(), 'updated_at' => now()]);
             } else {
                 $existing = DB::table('productos')->where('id', $id)->lockForUpdate()->first();
                 abort_unless($existing, 404);
+                $data['sku'] = $data['sku'] ?? $existing->sku ?? 'SKU-'.Str::uuid();
                 if ((bool) $existing->controlado !== $data['controlado'] && DB::table('lotes')->where('producto_id', $id)->exists()) {
                     throw ValidationException::withMessages(['controlado' => 'No se puede cambiar la clasificación de un producto con lotes registrados.']);
                 }
@@ -78,6 +83,23 @@ class CatalogoController extends Controller
         });
 
         return redirect()->route('productos.index')->with('status', 'Producto guardado.');
+    }
+
+    public function toggleStatus(Request $request, int $id): RedirectResponse
+    {
+        $data = $request->validate(['activo' => ['required', 'boolean']]);
+        DB::transaction(function () use ($id, $data): void {
+            $product = DB::table('productos')->where('id', $id)->lockForUpdate()->first();
+            abort_unless($product, 404);
+            $active = (bool) $data['activo'];
+            if ((bool) $product->activo === $active) {
+                return;
+            }
+            DB::table('productos')->where('id', $id)->update(['activo' => $active, 'updated_at' => now()]);
+            app(AuditLogger::class)->record($active ? 'product.activated' : 'product.deactivated', details: ['product_id' => $id], entity: 'productos', entityId: $id);
+        });
+
+        return redirect()->route('productos.index')->with('status', 'Estado del producto actualizado.');
     }
 
     public function category(Request $request): RedirectResponse

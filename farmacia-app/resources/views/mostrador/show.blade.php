@@ -57,6 +57,7 @@
             @if ($boleta)
                 <p class="mt-2 text-sm text-[#334155]">Folio registrado: <strong>{{ $boleta }}</strong></p>
                 <p class="mt-1 text-sm text-[#475569]">Documento de simulación; no es una boleta electrónica tributaria.</p>
+                <a href="{{ route('mostrador.imprimir', $dispensacion->id) }}" target="_blank" rel="noopener" class="mt-4 inline-flex min-h-14 items-center rounded-lg bg-[#0F6CBD] px-6 text-lg font-bold text-white hover:bg-[#0B5595]">Imprimir comprobante</a>
             @elseif ($dispensacion->estado === 'PENDIENTE_AUTORIZACION')
                 <p class="mt-2 text-sm text-[#475569]">El comprobante estará disponible después de la autorización y confirmación de la entrega.</p>
             @else

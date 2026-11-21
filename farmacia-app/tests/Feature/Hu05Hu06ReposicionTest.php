@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\AlertaService;
+use App\Services\DashboardIndicadoresService;
 use App\Services\PedidoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,30 @@ use Tests\TestCase;
 class Hu05Hu06ReposicionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_producto_inactivo_no_se_pide_ni_se_incluye_en_indicadores_de_stock(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $categoria = DB::table('categorias')->insertGetId(['nombre' => 'Prueba']);
+        $producto = DB::table('productos')->insertGetId(['categoria_id' => $categoria, 'nombre' => 'Inactivo de prueba', 'codigo_barras' => 'INACT-05', 'stock_minimo' => 10]);
+        $establecimiento = DB::table('establecimientos')->insertGetId(['codigo' => 'E05', 'nombre' => 'Centro']);
+        $data = ['establecimiento_id' => $establecimiento, 'detalles' => [['producto_id' => $producto, 'cantidad' => 5, 'sugerencia_original' => 10]]];
+        $this->actingAs($admin)->post('/pedidos', $data)->assertRedirect();
+        $pedido = DB::table('pedidos')->first();
+        app(AlertaService::class)->revisar();
+        $this->assertDatabaseHas('alertas', ['producto_id' => $producto, 'tipo' => 'STOCK', 'estado' => 'ACTIVA']);
+        DB::table('productos')->where('id', $producto)->update(['activo' => false]);
+        app(AlertaService::class)->revisar();
+        $this->assertDatabaseHas('alertas', ['producto_id' => $producto, 'tipo' => 'STOCK', 'estado' => 'SUPERADA']);
+        $this->post('/pedidos', $data)->assertSessionHasErrors('detalles');
+        $this->assertDatabaseCount('pedidos', 1);
+        $this->get('/pedidos/'.$pedido->id)->assertOk()->assertSee('Inactivo de prueba');
+        $this->get('/pedidos/nuevo?establecimiento='.$establecimiento)->assertOk()->assertDontSee('Inactivo de prueba');
+        $this->assertSame([], app(PedidoService::class)->propuesta($establecimiento));
+        $indicadores = app(DashboardIndicadoresService::class)->obtener();
+        $this->assertFalse($indicadores['productos']->contains('id', $producto));
+        $this->assertFalse($indicadores['quiebres']->contains('id', $producto));
+    }
 
     public function test_administrador_confirma_cantidad_editada_consulta_historial_e_imprime_orden(): void
     {

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -12,6 +13,17 @@ use Tests\TestCase;
 class AuditoriaTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_auditoria_guarda_y_muestra_navegador_de_la_solicitud(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $this->actingAs($admin);
+        request()->headers->set('User-Agent', 'Mozilla/5.0 Chrome/120.0 Safari/537.36 Edg/120.0');
+        app(AuditLogger::class)->record('test.navegador');
+
+        $this->assertSame('Microsoft Edge', AuditEvent::query()->where('event_key', 'test.navegador')->firstOrFail()->details['navegador']);
+        $this->get('/auditoria?evento=test.navegador')->assertOk()->assertSee('Microsoft Edge');
+    }
 
     public function test_administrador_ve_y_filtra_eventos_incluyendo_accesos_denegados(): void
     {

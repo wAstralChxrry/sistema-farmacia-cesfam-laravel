@@ -40,7 +40,8 @@ class AlertaService
                 foreach ($ended as $condition) {
                     if (str_starts_with($condition->clave, 'stock:')) {
                         $productId = (int) substr($condition->clave, strrpos($condition->clave, ':') + 1);
-                        if (! in_array($productId, array_map('intval', array_column($stocks, 'producto_id')), true)) {
+                        if (! in_array($productId, array_map('intval', array_column($stocks, 'producto_id')), true)
+                            && ! DB::table('productos')->where('id', $productId)->where('activo', false)->exists()) {
                             continue;
                         }
                     }

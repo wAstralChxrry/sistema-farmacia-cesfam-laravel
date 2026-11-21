@@ -17,15 +17,16 @@ class ExistenciaController extends Controller
         $categories = DB::table('categorias')->leftJoin('productos', 'productos.categoria_id', '=', 'categorias.id')
             ->leftJoin('lotes', 'lotes.producto_id', '=', 'productos.id')->leftJoin('existencias', 'existencias.lote_id', '=', 'lotes.id')
             ->select('categorias.id', 'categorias.nombre')
-            ->selectRaw("COALESCE(SUM(CASE WHEN existencias.ubicacion = 'BODEGA' THEN existencias.cantidad ELSE 0 END), 0) as bodega")
-            ->selectRaw("COALESCE(SUM(CASE WHEN existencias.ubicacion = 'VITRINA' THEN existencias.cantidad ELSE 0 END), 0) as vitrina")
+            ->selectRaw("COALESCE(SUM(CASE WHEN productos.activo = 1 AND existencias.ubicacion = 'BODEGA' AND lotes.fecha_vencimiento >= ? THEN existencias.cantidad ELSE 0 END), 0) as bodega", [today()->toDateString()])
+            ->selectRaw("COALESCE(SUM(CASE WHEN productos.activo = 1 AND existencias.ubicacion = 'VITRINA' AND lotes.fecha_vencimiento >= ? THEN existencias.cantidad ELSE 0 END), 0) as vitrina", [today()->toDateString()])
             ->groupBy('categorias.id', 'categorias.nombre')->orderBy('categorias.nombre')->get();
-        $products = DB::table('productos')->orderBy('nombre')->get();
+        $products = DB::table('productos')->where('activo', true)->orderBy('nombre')->get();
         $sites = DB::table('establecimientos')->orderBy('nombre')->get();
         $stocks = DB::table('existencias')->join('lotes', 'lotes.id', '=', 'existencias.lote_id')
             ->join('productos', 'productos.id', '=', 'lotes.producto_id')->join('establecimientos', 'establecimientos.id', '=', 'existencias.establecimiento_id')
             ->select('productos.nombre as producto', 'productos.forma_farmaceutica', 'productos.concentracion', 'lotes.numero_lote', 'lotes.fecha_vencimiento', 'establecimientos.nombre as establecimiento', 'existencias.lote_id', 'existencias.establecimiento_id', 'existencias.ubicacion', 'existencias.cantidad')
-            ->orderBy('productos.nombre')->paginate(20);
+            ->where('lotes.fecha_vencimiento', '>=', today()->toDateString())
+            ->orderBy('productos.nombre')->orderBy('lotes.fecha_vencimiento')->orderBy('lotes.id')->paginate(20);
 
         return view('catalogo.existencias', compact('categories', 'products', 'sites', 'stocks'));
     }
@@ -58,7 +59,10 @@ class ExistenciaController extends Controller
         ], ['producto_id' => 'producto', 'establecimiento_id' => 'establecimiento', 'numero_lote' => 'número de lote', 'fecha_vencimiento' => 'fecha de vencimiento', 'ubicacion' => 'ubicación']);
         DB::transaction(function () use ($data, $request): void {
             // El bloqueo evita registrar dos veces el mismo lote y ubicación a la vez.
-            DB::table('productos')->where('id', $data['producto_id'])->lockForUpdate()->first();
+            $product = DB::table('productos')->where('id', $data['producto_id'])->lockForUpdate()->first();
+            if (! $product || ! $product->activo) {
+                throw ValidationException::withMessages(['producto_id' => 'El producto está inactivo y no admite stock nuevo.']);
+            }
             $lot = DB::table('lotes')->where('producto_id', $data['producto_id'])->where('numero_lote', $data['numero_lote'])->first();
             if ($lot && $lot->fecha_vencimiento !== $data['fecha_vencimiento']) {
                 throw ValidationException::withMessages(['fecha_vencimiento' => 'El lote ya existe con otra fecha de vencimiento.']);

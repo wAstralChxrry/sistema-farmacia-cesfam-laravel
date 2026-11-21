@@ -4,6 +4,7 @@
             <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-[#0F6CBD] hover:underline">← Volver al dashboard</a>
             <h1 class="mt-2 text-2xl font-bold text-[#0F172A]">Historiales y reportes</h1>
             <p class="mt-1 text-sm text-[#64748B]">Consulta las entregas, remesas y pedidos registrados.</p>
+            <a href="{{ route('reportes.kardex') }}" class="mt-2 inline-block text-sm font-semibold text-[#0F6CBD] underline">Ver Kardex e inventario histórico</a>
         </div>
     </x-slot>
 

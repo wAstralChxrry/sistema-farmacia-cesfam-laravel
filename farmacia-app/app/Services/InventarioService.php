@@ -16,6 +16,7 @@ class InventarioService
         }
 
         return DB::table('lotes')->join('existencias', 'existencias.lote_id', '=', 'lotes.id')
+            ->join('productos', 'productos.id', '=', 'lotes.producto_id')->where('productos.activo', true)
             ->where('lotes.producto_id', $producto)->where('existencias.establecimiento_id', $establecimiento)
             ->where('existencias.ubicacion', $ubicacion)->where('existencias.cantidad', '>', 0)
             ->whereDate('lotes.fecha_vencimiento', '>=', today()->toDateString())
@@ -36,7 +37,10 @@ class InventarioService
                 throw ValidationException::withMessages(['lote' => 'El lote no existe.']);
             }
             // Registrar, corregir y traspasar bloquean primero el producto para evitar cambios simultáneos.
-            DB::table('productos')->where('id', $productoId)->lockForUpdate()->first();
+            $producto = DB::table('productos')->where('id', $productoId)->lockForUpdate()->first();
+            if (! $producto || ! $producto->activo) {
+                throw ValidationException::withMessages(['lote' => 'El producto está inactivo y no admite traspasos nuevos.']);
+            }
             $batch = DB::table('lotes')->where('id', $lote)->first();
             if ($batch->fecha_vencimiento < today()->toDateString()) {
                 throw ValidationException::withMessages(['lote' => 'No se puede traspasar un lote vencido.']);

@@ -23,6 +23,7 @@ class DemoMostradorSeeder extends Seeder
         }
         if (DB::table('pacientes')->where('rut', '12345678-5')->exists()
             || DB::table('productos')->where('codigo_barras', 'DEMO-HU07')->exists()
+            || DB::table('productos')->where('sku', 'SKU-DEMO-HU07')->exists()
             || DB::table('establecimientos')->where('codigo', 'DEMO-HU07')->exists()
             || DB::table('categorias')->where('nombre', 'Muestra HU-07')->exists()
             || DB::table('recetas')->where('numero', 'DEMO-HU07')->exists()) {
@@ -32,7 +33,7 @@ class DemoMostradorSeeder extends Seeder
         }
         DB::transaction(function () use ($userId): void {
             $category = DB::table('categorias')->insertGetId(['nombre' => 'Muestra HU-07', 'created_at' => now(), 'updated_at' => now()]);
-            $product = DB::table('productos')->insertGetId(['nombre' => 'Medicamento de muestra', 'codigo_barras' => 'DEMO-HU07', 'categoria_id' => $category, 'stock_minimo' => 0, 'controlado' => false, 'created_at' => now(), 'updated_at' => now()]);
+            $product = DB::table('productos')->insertGetId(['nombre' => 'Medicamento de muestra', 'codigo_barras' => 'DEMO-HU07', 'sku' => 'SKU-DEMO-HU07', 'categoria_id' => $category, 'stock_minimo' => 0, 'controlado' => false, 'created_at' => now(), 'updated_at' => now()]);
             $site = DB::table('establecimientos')->insertGetId(['codigo' => 'DEMO-HU07', 'nombre' => 'Centro de muestra', 'created_at' => now(), 'updated_at' => now()]);
             $patient = DB::table('pacientes')->insertGetId(['rut' => '12345678-5', 'nombre' => 'Paciente de muestra', 'telefono' => '000000000']);
             $program = DB::table('programas_salud')->where('codigo', 'GES')->value('id') ?? DB::table('programas_salud')->insertGetId(['codigo' => 'GES', 'nombre' => 'GES']);

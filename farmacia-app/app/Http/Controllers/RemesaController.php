@@ -24,7 +24,7 @@ class RemesaController extends Controller
 
     public function create(): View
     {
-        $productos = DB::table('productos')->orderBy('nombre')->get();
+        $productos = DB::table('productos')->where('activo', true)->orderBy('nombre')->get();
         $establecimientos = DB::table('establecimientos')->orderBy('nombre')->get();
 
         return view('remesas.create', compact('productos', 'establecimientos'));
