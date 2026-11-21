@@ -37,6 +37,21 @@ class Hu10ServiciosTest extends TestCase
         return [$producto, $establecimiento, $lote1, $lote2];
     }
 
+    public function test_producto_inactivo_no_se_prepara_como_unidosis(): void
+    {
+        [$producto, $establecimiento, $lote] = $this->inventario();
+        DB::table('productos')->where('id', $producto)->update(['activo' => false]);
+        try {
+            app(UnidosisService::class)->preparar(['solicitud_id' => (string) Str::uuid(), 'producto_id' => $producto, 'establecimiento_id' => $establecimiento, 'ubicacion' => 'BODEGA', 'cantidad' => 2, 'fecha_vencimiento' => today()->toDateString()], $this->tecnico());
+            $this->fail('Un producto inactivo no puede iniciar una preparación.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('producto_id', $exception->errors());
+        }
+        $this->assertDatabaseHas('existencias', ['lote_id' => $lote, 'cantidad' => 3]);
+        $this->assertDatabaseCount('unidosis', 0);
+        $this->assertDatabaseCount('movimientos_stock', 0);
+    }
+
     public function test_reposicion_y_ajuste_registran_usuario_y_alertas_sin_duplicados(): void
     {
         $usuario = $this->tecnico();

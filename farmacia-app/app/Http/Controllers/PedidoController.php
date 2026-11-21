@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class PedidoController extends Controller
@@ -29,7 +30,7 @@ class PedidoController extends Controller
     {
         $input = $request->validate(['establecimiento' => ['nullable', 'integer', Rule::exists('establecimientos', 'id')]]);
         $establecimientos = DB::table('establecimientos')->orderBy('nombre')->get();
-        $productos = DB::table('productos')->orderBy('nombre')->get();
+        $productos = DB::table('productos')->where('activo', true)->orderBy('nombre')->get();
         $establecimiento = isset($input['establecimiento']) ? (int) $input['establecimiento'] : null;
         $configuracion = $establecimiento ? DB::table('configuracion_pedidos')->where('establecimiento_id', $establecimiento)->first() : null;
         $propuesta = $establecimiento ? $service->propuesta($establecimiento) : [];
@@ -45,7 +46,7 @@ class PedidoController extends Controller
         $configuracion = $establecimiento ? DB::table('configuracion_pedidos')->where('establecimiento_id', $establecimiento)->first() : null;
         $productos = DB::table('productos')->leftJoin('stock_objetivos', function ($join) use ($establecimiento): void {
             $join->on('stock_objetivos.producto_id', '=', 'productos.id')->where('stock_objetivos.establecimiento_id', '=', $establecimiento);
-        })->select('productos.id', 'productos.nombre', 'productos.concentracion', 'productos.unidades_por_lote', 'stock_objetivos.stock_maximo')->orderBy('productos.nombre')->get();
+        })->where('productos.activo', true)->select('productos.id', 'productos.nombre', 'productos.concentracion', 'productos.unidades_por_lote', 'stock_objetivos.stock_maximo')->orderBy('productos.nombre')->get();
 
         return view('pedidos.configure', compact('establecimientos', 'establecimiento', 'configuracion', 'productos'));
     }
@@ -63,7 +64,10 @@ class PedidoController extends Controller
         DB::transaction(function () use ($data, $request): void {
             DB::table('establecimientos')->where('id', $data['establecimiento_id'])->lockForUpdate()->first();
             $productIds = collect($data['productos'] ?? [])->pluck('id')->unique()->sort()->values();
-            DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get();
+            $productos = DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get();
+            if ($productos->count() !== $productIds->count() || $productos->contains(fn ($producto) => ! $producto->activo)) {
+                throw ValidationException::withMessages(['productos' => 'Hay productos inactivos o inexistentes. Actualiza la configuración.']);
+            }
             DB::table('configuracion_pedidos')->updateOrInsert(['establecimiento_id' => $data['establecimiento_id']], ['porcentaje_critico' => $data['porcentaje_critico'], 'updated_at' => now(), 'created_at' => now()]);
             foreach ($data['productos'] ?? [] as $producto) {
                 if (! empty($producto['stock_maximo'])) {

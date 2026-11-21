@@ -23,6 +23,21 @@ class Hu04RemesasTest extends TestCase
         ]]];
     }
 
+    public function test_remesa_rechaza_producto_desactivado_y_conserva_recepcion_anterior(): void
+    {
+        $tecnico = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $data = $this->datos();
+        $this->actingAs($tecnico)->post('/remesas', $data)->assertRedirect('/remesas');
+        $remesa = DB::table('remesas')->where('guia_despacho', 'G-1')->value('id');
+        DB::table('productos')->where('id', $data['detalles'][0]['producto_id'])->update(['activo' => false]);
+        $data['guia_despacho'] = 'G-2';
+        $this->post('/remesas', $data)->assertSessionHasErrors('detalles.0.producto_id');
+        $this->assertDatabaseCount('remesas', 1);
+        $this->assertDatabaseCount('movimientos_stock', 1);
+        $this->get('/remesas/'.$remesa)->assertOk()->assertSee('Producto ficticio');
+        $this->get('/remesas/nueva')->assertOk()->assertDontSee('Producto ficticio');
+    }
+
     public function test_recepcion_confirma_stock_movimiento_e_historial(): void
     {
         $tecnico = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);

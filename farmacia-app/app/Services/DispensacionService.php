@@ -117,6 +117,9 @@ class DispensacionService
                 $quotas = [];
                 foreach ($data['lineas'] as $line) {
                     $product = $products[$line['producto_id']];
+                    if (! $product->activo) {
+                        throw ValidationException::withMessages(['lineas' => 'El producto seleccionado está desactivado.']);
+                    }
                     if ($actor->role === UserRole::Vendedor && ($product->controlado || $recipe->tipo === 'RETENCION')) {
                         throw ValidationException::withMessages(['lineas' => 'Este tipo de dispensación requiere un técnico o químico farmacéutico.']);
                     }

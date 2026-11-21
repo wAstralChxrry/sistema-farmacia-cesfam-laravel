@@ -48,7 +48,7 @@ class CarroParoController extends Controller
             ->select('unidosis.*', 'users.name as responsable', 'establecimientos.nombre as establecimiento')
             ->selectRaw('COALESCE(unidosis.producto_nombre, productos.nombre) as producto, COALESCE(unidosis.producto_concentracion, productos.concentracion) as concentracion, COALESCE(unidosis.lote_numero, lotes.numero_lote) as numero_lote')
             ->orderByDesc('unidosis.id')->paginate(10, ['*'], 'pagina_unidosis')->withQueryString();
-        $productos = DB::table('productos')->orderBy('nombre')->get(['id', 'nombre', 'concentracion', 'forma_farmaceutica', 'controlado']);
+        $productos = DB::table('productos')->where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'concentracion', 'forma_farmaceutica', 'controlado']);
         $establecimientos = DB::table('establecimientos')->orderBy('nombre')->get(['id', 'nombre']);
         $puedeGestionar = $request->user()->hasPermission('carro.gestionar');
         $pendientesControlados = DB::table('unidosis_controladas_solicitudes as solicitud')

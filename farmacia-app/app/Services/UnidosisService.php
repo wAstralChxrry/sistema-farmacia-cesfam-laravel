@@ -36,24 +36,24 @@ class UnidosisService
 
         try {
             return DB::transaction(function () use ($id, $qf): array {
-            $actor = User::query()->whereKey($qf->id)->lockForUpdate()->first();
-            if (! $actor || ! $actor->is_active || $actor->role !== UserRole::QuimicoFarmaceutico || ! $actor->hasPermission('controlados.autorizar') || ! hash_equals($qf->password, $actor->password)) {
-                abort(403);
-            }
-            $solicitud = DB::table('unidosis_controladas_solicitudes')->where('id', $id)->lockForUpdate()->first();
-            if (! $solicitud || $solicitud->estado !== 'PENDIENTE') {
-                throw ValidationException::withMessages(['solicitud' => 'La solicitud ya no está pendiente.']);
-            }
-            if ((int) $solicitud->usuario_id === (int) $actor->id || $solicitud->fecha_vencimiento < today()->toDateString()) {
-                throw ValidationException::withMessages(['solicitud' => 'La solicitud venció o fue registrada por quien intenta autorizarla.']);
-            }
-            $tecnico = User::query()->findOrFail($solicitud->usuario_id);
-            $data = (array) $solicitud;
-            $ids = $this->procesar($data, $tecnico, $actor);
-            DB::table('unidosis_controladas_solicitudes')->where('id', $id)->update(['estado' => 'AUTORIZADA', 'qf_usuario_id' => $actor->id, 'fecha_autorizacion' => now()]);
-            app(AuditLogger::class)->record('unidosis.autorizada', details: ['solicitud_id' => $id], actor: $actor, entity: 'unidosis_controladas_solicitudes', entityId: $id);
+                $actor = User::query()->whereKey($qf->id)->lockForUpdate()->first();
+                if (! $actor || ! $actor->is_active || $actor->role !== UserRole::QuimicoFarmaceutico || ! $actor->hasPermission('controlados.autorizar') || ! hash_equals($qf->password, $actor->password)) {
+                    abort(403);
+                }
+                $solicitud = DB::table('unidosis_controladas_solicitudes')->where('id', $id)->lockForUpdate()->first();
+                if (! $solicitud || $solicitud->estado !== 'PENDIENTE') {
+                    throw ValidationException::withMessages(['solicitud' => 'La solicitud ya no está pendiente.']);
+                }
+                if ((int) $solicitud->usuario_id === (int) $actor->id || $solicitud->fecha_vencimiento < today()->toDateString()) {
+                    throw ValidationException::withMessages(['solicitud' => 'La solicitud venció o fue registrada por quien intenta autorizarla.']);
+                }
+                $tecnico = User::query()->findOrFail($solicitud->usuario_id);
+                $data = (array) $solicitud;
+                $ids = $this->procesar($data, $tecnico, $actor);
+                DB::table('unidosis_controladas_solicitudes')->where('id', $id)->update(['estado' => 'AUTORIZADA', 'qf_usuario_id' => $actor->id, 'fecha_autorizacion' => now()]);
+                app(AuditLogger::class)->record('unidosis.autorizada', details: ['solicitud_id' => $id], actor: $actor, entity: 'unidosis_controladas_solicitudes', entityId: $id);
 
-            return $ids;
+                return $ids;
             }, 3);
         } catch (ValidationException $exception) {
             if (in_array('El saldo del libro es insuficiente. Revisa y concilia el descuadre antes de autorizar.', $exception->errors()['stock'] ?? [], true)) {
@@ -85,6 +85,9 @@ class UnidosisService
             $producto = DB::table('productos')->where('id', $data['producto_id'])->lockForUpdate()->first();
             if (! $producto || ! DB::table('establecimientos')->where('id', $data['establecimiento_id'])->exists()) {
                 throw ValidationException::withMessages(['producto_id' => 'Selecciona un producto y un establecimiento válidos.']);
+            }
+            if (! $producto->activo) {
+                throw ValidationException::withMessages(['producto_id' => 'El producto está inactivo y no se puede preparar.']);
             }
             if (blank($producto->concentracion)) {
                 throw ValidationException::withMessages(['producto_id' => 'El producto necesita una concentración para generar el rótulo.']);

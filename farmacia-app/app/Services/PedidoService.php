@@ -24,7 +24,10 @@ class PedidoService
         return DB::transaction(function () use ($data, $usuario): int {
             DB::table('establecimientos')->where('id', $data['establecimiento_id'])->lockForUpdate()->first();
             $productIds = collect($data['detalles'])->pluck('producto_id')->unique()->sort()->values();
-            DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get();
+            $productos = DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get();
+            if ($productos->count() !== $productIds->count() || $productos->contains(fn ($producto) => ! $producto->activo)) {
+                throw ValidationException::withMessages(['detalles' => 'Hay productos inactivos o inexistentes. Actualiza el pedido.']);
+            }
             $propuesta = collect($this->propuesta((int) $data['establecimiento_id']))->keyBy('producto_id');
             foreach ($data['detalles'] as $detalle) {
                 $anterior = (int) $detalle['sugerencia_original'];

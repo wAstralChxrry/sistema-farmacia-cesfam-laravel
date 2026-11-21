@@ -20,6 +20,7 @@ class DashboardIndicadoresService
         $productos = DB::table('productos')
             ->join('categorias', 'categorias.id', '=', 'productos.categoria_id')
             ->leftJoinSub($existencias, 'stock', 'stock.producto_id', '=', 'productos.id')
+            ->where('productos.activo', true)
             ->select('productos.id', 'productos.nombre', 'productos.concentracion', 'categorias.nombre as categoria')
             ->selectRaw('COALESCE(stock.cantidad, 0) as cantidad')
             ->orderBy('categorias.nombre')->orderBy('productos.nombre')->get();
@@ -52,6 +53,7 @@ class DashboardIndicadoresService
                 $join->on('stock.producto_id', '=', 'productos.id')
                     ->on('stock.establecimiento_id', '=', 'establecimientos.id');
             })
+            ->where('productos.activo', true)
             ->whereRaw('COALESCE(stock.cantidad, 0) = 0')
             ->select('productos.id', 'productos.nombre', 'establecimientos.nombre as establecimiento')
             ->get();

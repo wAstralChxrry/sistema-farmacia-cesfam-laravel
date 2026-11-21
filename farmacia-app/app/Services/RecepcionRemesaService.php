@@ -17,7 +17,13 @@ class RecepcionRemesaService
     {
         return DB::transaction(function () use ($data, $usuario): int {
             $productIds = collect($data['detalles'])->pluck('producto_id')->unique()->sort()->values();
-            DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get();
+            $productos = DB::table('productos')->whereIn('id', $productIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            foreach ($data['detalles'] as $index => $detalle) {
+                $producto = $productos->get($detalle['producto_id']);
+                if (! $producto || ! $producto->activo) {
+                    throw ValidationException::withMessages(["detalles.$index.producto_id" => 'El producto está inactivo o ya no existe.']);
+                }
+            }
 
             $remesaId = DB::table('remesas')->insertGetId([
                 'guia_despacho' => $data['guia_despacho'],

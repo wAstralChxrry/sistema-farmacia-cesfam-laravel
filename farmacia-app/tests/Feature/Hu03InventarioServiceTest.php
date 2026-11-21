@@ -77,7 +77,8 @@ class Hu03InventarioServiceTest extends TestCase
         $this->post('/inventario/traspasos', ['lote_id' => $expired, 'establecimiento_id' => $site, 'cantidad' => 1])->assertSessionHasErrors('lote');
         $this->post('/inventario/traspasos', ['lote_id' => $lot->id, 'establecimiento_id' => $site, 'cantidad' => 5])->assertSessionHasErrors('cantidad');
         $this->assertSame($before, DB::table('movimientos_stock')->count());
-        $this->get("/inventario?producto_id={$product}&establecimiento_id={$site}")->assertOk()->assertSee('Propuesta FEFO en bodega')->assertSee('Propuesta FEFO en vitrina')->assertViewHas('totales', fn ($rows) => (int) $rows->first()->bodega === 24 && (int) $rows->first()->vitrina === 6);
+        $this->get("/inventario?producto_id={$product}&establecimiento_id={$site}")->assertOk()->assertSee('Propuesta FEFO en bodega')->assertSee('Propuesta FEFO en vitrina')->assertDontSee('VENCIDO')->assertViewHas('totales', fn ($rows) => (int) $rows->first()->bodega === 14 && (int) $rows->first()->vitrina === 6);
+        $this->get("/inventario?producto_id={$product}&establecimiento_id={$site}&estado=vencidos")->assertOk()->assertSee('VENCIDO')->assertDontSee('POSTERIOR');
         $otherSite = DB::table('establecimientos')->insertGetId(['codigo' => 'E2', 'nombre' => 'Otro centro']);
         $this->assertNull($service->proponerLote($product, $otherSite, 'BODEGA'));
         $this->assertSame('PRIMERO', $service->proponerLote($product, $site, 'VITRINA')->numero_lote);

@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><h1 class="text-xl font-semibold text-[#0F172A]">Recepción de remesas</h1></x-slot>
+    <x-slot name="header"><h1 class="text-xl font-semibold text-[#0F172A]">Recepción de remesas</h1><p class="mt-1 text-sm text-[#475569]">Registra los productos recibidos a través de CENABAST como intermediario.</p></x-slot>
     <div class="mx-auto max-w-5xl space-y-5 px-1 py-2 sm:px-4">
         <div class="flex flex-wrap items-center justify-between gap-4"><p class="text-sm text-[#475569]">Consulta las remesas recibidas o registra una nueva entrega.</p><a class="rounded-lg bg-[#0F6CBD] px-4 py-3 text-sm font-semibold text-white hover:bg-[#0B5595]" href="{{ route('remesas.create') }}">Nueva recepción</a></div>
         <div class="space-y-3" aria-label="Historial de remesas">

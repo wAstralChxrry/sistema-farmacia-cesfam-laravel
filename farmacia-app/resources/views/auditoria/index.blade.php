@@ -31,12 +31,12 @@
 
     <section class="mt-4 overflow-hidden rounded-xl border border-[#CBD5E1] bg-white shadow-sm" aria-label="Registro de auditoría">
         <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-sm">
-            <thead class="bg-[#F8FAFC] text-xs font-semibold uppercase text-[#475569]"><tr><th scope="col" class="px-5 py-3">Fecha y hora</th><th scope="col" class="px-5 py-3">Evento</th><th scope="col" class="px-5 py-3">Usuario</th><th scope="col" class="px-5 py-3">Entidad</th><th scope="col" class="px-5 py-3">Origen</th></tr></thead>
+            <thead class="bg-[#F8FAFC] text-xs font-semibold uppercase text-[#475569]"><tr><th scope="col" class="px-5 py-3">Fecha y hora</th><th scope="col" class="px-5 py-3">Evento</th><th scope="col" class="px-5 py-3">Usuario</th><th scope="col" class="px-5 py-3">Entidad</th><th scope="col" class="px-5 py-3">Origen</th><th scope="col" class="px-5 py-3">Navegador</th></tr></thead>
             <tbody class="divide-y divide-[#E2E8F0]">
                 @forelse ($eventos as $evento)
-                    <tr><td class="whitespace-nowrap px-5 py-3">{{ $evento->created_at->format('d-m-Y H:i:s') }}</td><td class="px-5 py-3 font-medium">{{ $nombres[$evento->event_key] ?? $evento->event_key }}</td><td class="px-5 py-3">{{ $evento->actor?->name ?? 'Sin sesión iniciada' }}</td><td class="px-5 py-3">{{ $evento->entidad ?? '—' }}{{ $evento->entidad_id ? ' #'.$evento->entidad_id : '' }}</td><td class="px-5 py-3">{{ $evento->ip_address ?? '—' }}</td></tr>
+                    <tr><td class="whitespace-nowrap px-5 py-3">{{ $evento->created_at->format('d-m-Y H:i:s') }}</td><td class="px-5 py-3 font-medium">{{ $nombres[$evento->event_key] ?? $evento->event_key }}</td><td class="px-5 py-3">{{ $evento->actor?->name ?? 'Sin sesión iniciada' }}</td><td class="px-5 py-3">{{ $evento->entidad ?? '—' }}{{ $evento->entidad_id ? ' #'.$evento->entidad_id : '' }}</td><td class="px-5 py-3">{{ $evento->ip_address ?? '—' }}</td><td class="px-5 py-3">{{ $evento->details['navegador'] ?? 'No registrado' }}</td></tr>
                 @empty
-                    <tr><td colspan="5" class="px-5 py-12 text-center text-[#64748B]">No hay eventos para los filtros seleccionados.</td></tr>
+                    <tr><td colspan="6" class="px-5 py-12 text-center text-[#64748B]">No hay eventos para los filtros seleccionados.</td></tr>
                 @endforelse
             </tbody>
         </table></div>
