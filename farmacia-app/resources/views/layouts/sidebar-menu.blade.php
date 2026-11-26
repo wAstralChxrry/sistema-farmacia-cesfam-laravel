@@ -51,6 +51,7 @@
                 default => null,
             };
             $moduleIsActive = $module['active'] && $moduleRoute !== null;
+            $moduleLabel = $module['key'] === 'inventory' ? 'Revisar existencias' : $module['label'];
             $moduleSelected = $moduleIsActive && match ($module['key']) {
                 'users' => request()->routeIs('users.*'),
                 'orders' => request()->routeIs('pedidos.*'),
@@ -68,7 +69,7 @@
                 'group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
                 'bg-[#E6F1FB] text-[#0F6CBD]' => $moduleSelected,
                 'text-[#334155] hover:bg-[#F1F5F9]' => ! $moduleSelected,
-            ]) title="{{ $module['label'] }}" aria-label="{{ $module['label'] }}" @if ($moduleSelected) aria-current="page" @endif>
+            ]) title="{{ $moduleLabel }}" aria-label="{{ $moduleLabel }}" @if ($moduleSelected) aria-current="page" @endif>
                 <span class="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
                     @if ($module['key'] === 'users')
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-7.8a4 4 0 0 1 0 7.6M20 21v-2a4 4 0 0 0-3-3.87"/></svg>
@@ -100,8 +101,18 @@
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18m-9-9h18"/><circle cx="12" cy="12" r="9"/></svg>
                     @endif
                 </span>
-                <span class="inline sm:hidden min-[75rem]:inline">{{ $module['label'] }}</span>
+                <span class="inline sm:hidden min-[75rem]:inline">{{ $moduleLabel }}</span>
             </a>
+            @if ($module['key'] === 'inventory' && auth()->user()->hasPermission('inventario.consultar'))
+                <a href="{{ route('inventario.fisico.index') }}" @class([
+                    'group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                    'bg-[#E6F1FB] text-[#0F6CBD]' => request()->routeIs('inventario.fisico.*'),
+                    'text-[#334155] hover:bg-[#F1F5F9]' => ! request()->routeIs('inventario.fisico.*'),
+                ]) title="Inventario físico" aria-label="Inventario físico" @if (request()->routeIs('inventario.fisico.*')) aria-current="page" @endif>
+                    <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6M9 9h6M9 13h6M9 17h4"/></svg>
+                    <span class="inline sm:hidden min-[75rem]:inline">Inventario físico</span>
+                </a>
+            @endif
         @else
             <div class="group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[#94A3B8]" title="{{ $module['label'] }} · Próximamente" aria-disabled="true">
                 <span class="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">

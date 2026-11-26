@@ -9,7 +9,7 @@ class KardexService
 {
     public const ENTRADAS = ['registro_inicial', 'recepcion_remesa', 'traspaso_entrada', 'correccion_entrada'];
 
-    public const SALIDAS = ['traspaso_salida', 'correccion_salida', 'dispensacion_salida', 'unidosis_salida'];
+    public const SALIDAS = ['traspaso_salida', 'correccion_salida', 'dispensacion_salida', 'unidosis_salida', 'perdida_salida', 'carro_salida'];
 
     public function movimientos(array $filtros): Builder
     {
@@ -22,7 +22,9 @@ class KardexService
             ->when(! empty($filtros['usuario']), fn ($q) => $q->where('m.user_id', $filtros['usuario']))
             ->when(($filtros['sentido'] ?? '') === 'entrada', fn ($q) => $q->whereIn('m.tipo', self::ENTRADAS))
             ->when(($filtros['sentido'] ?? '') === 'salida', fn ($q) => $q->whereIn('m.tipo', self::SALIDAS))
+            ->when(($filtros['sentido'] ?? '') === 'perdida', fn ($q) => $q->where('m.tipo', 'perdida_salida'))
             ->select('m.id', 'm.created_at', 'm.tipo', 'm.cantidad', 'm.ubicacion', 'm.referencia_tipo', 'm.referencia_id', 'p.nombre as producto', 'p.concentracion', 'l.numero_lote', 'l.fecha_vencimiento', 'e.nombre as establecimiento', 'u.name as usuario')
+            ->selectSub(DB::table('audit_events as a')->where('a.entidad', 'movimientos_stock')->whereColumn('a.entidad_id', 'm.id')->where('a.event_key', 'stock.corrected')->orderByDesc('a.id')->limit(1)->select('a.details'), 'correccion_detalle')
             ->orderByDesc('m.created_at')->orderByDesc('m.id');
     }
 

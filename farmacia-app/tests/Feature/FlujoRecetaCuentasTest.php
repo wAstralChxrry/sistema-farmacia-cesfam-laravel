@@ -26,7 +26,9 @@ class FlujoRecetaCuentasTest extends TestCase
         $this->post('/login', ['rut' => '90.000.002-2', 'password' => 'PruebaTecnico2026!'])->assertRedirect('/dashboard');
         $this->post('/mostrador/buscar', ['rut' => '12.345.678-5'])->assertRedirect('/mostrador');
         $this->post("/mostrador/recetas/{$receta}/productos", ['productos' => [$producto]])->assertRedirect('/mostrador')->assertSessionHasNoErrors();
-        $this->post("/mostrador/recetas/{$receta}/productos", ['productos' => [$otro]])->assertSessionHasErrors('receta');
+        $this->post("/mostrador/recetas/{$receta}/productos", ['productos' => [$otro]])->assertRedirect('/mostrador')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('receta_productos', ['receta_id' => $receta, 'producto_id' => $otro]);
+        $this->post("/mostrador/recetas/{$receta}/productos", ['productos' => [$producto]])->assertRedirect('/mostrador')->assertSessionHasNoErrors();
         $this->assertDatabaseHas('receta_productos', ['receta_id' => $receta, 'producto_id' => $producto]);
         $this->post('/logout')->assertRedirect('/');
 

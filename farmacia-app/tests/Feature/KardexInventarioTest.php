@@ -12,6 +12,20 @@ class KardexInventarioTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_exportacion_historica_vacia_informa_descuadre_global(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $category = DB::table('categorias')->value('id');
+        $product = DB::table('productos')->insertGetId(['nombre' => 'Producto', 'categoria_id' => $category, 'codigo_barras' => 'SIN-MOV', 'stock_minimo' => 0]);
+        $site = DB::table('establecimientos')->insertGetId(['codigo' => 'SIN-MOV', 'nombre' => 'Centro']);
+        $lot = DB::table('lotes')->insertGetId(['producto_id' => $product, 'numero_lote' => 'SIN-MOV', 'fecha_vencimiento' => today()->addYear()->toDateString()]);
+        DB::table('existencias')->insert(['lote_id' => $lot, 'establecimiento_id' => $site, 'ubicacion' => 'BODEGA', 'cantidad' => 3]);
+
+        $csv = $this->actingAs($admin)->get('/reportes/kardex/exportar?vista=historico')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Sin registros para los filtros', $csv);
+        $this->assertStringContainsString('Hay diferencias; revisar historial', $csv);
+    }
+
     public function test_lotes_vencidos_y_productos_inactivos_no_cuentan_como_disponibles(): void
     {
         $this->travelTo(now()->setDate(2026, 11, 20)->startOfDay());
@@ -25,11 +39,11 @@ class KardexInventarioTest extends TestCase
         foreach ([['VENCIDO-K', '2026-11-19', 5], ['VIGENTE-K', '2026-11-20', 3]] as [$numero, $fecha, $cantidad]) {
             $this->post('/existencias', ['producto_id' => $product, 'establecimiento_id' => $site, 'numero_lote' => $numero, 'fecha_vencimiento' => $fecha, 'ubicacion' => 'BODEGA', 'cantidad' => $cantidad]);
         }
-        $this->get('/existencias')->assertOk()->assertViewHas('categories', fn ($rows) => (int) $rows->first()->bodega === 3)->assertDontSee('VENCIDO-K');
+        $this->get('/existencias')->assertOk()->assertViewHas('categories', fn ($rows) => (int) $rows->firstWhere('id', $category)->bodega === 3)->assertDontSee('VENCIDO-K');
         $this->get('/inventario?estado=vencidos')->assertOk()->assertSee('VENCIDO-K')->assertDontSee('VIGENTE-K');
 
         DB::table('productos')->where('id', $product)->update(['activo' => false]);
-        $this->get('/existencias')->assertOk()->assertViewHas('categories', fn ($rows) => (int) $rows->first()->bodega === 0);
+        $this->get('/existencias')->assertOk()->assertViewHas('categories', fn ($rows) => (int) $rows->firstWhere('id', $category)->bodega === 0);
         $lot = DB::table('lotes')->where('numero_lote', 'VIGENTE-K')->value('id');
         $this->post('/inventario/traspasos', ['lote_id' => $lot, 'establecimiento_id' => $site, 'cantidad' => 1])->assertSessionHasErrors('lote');
         $this->post('/existencias', ['producto_id' => $product, 'establecimiento_id' => $site, 'numero_lote' => 'NUEVO', 'fecha_vencimiento' => '2027-01-01', 'ubicacion' => 'BODEGA', 'cantidad' => 1])->assertSessionHasErrors('producto_id');

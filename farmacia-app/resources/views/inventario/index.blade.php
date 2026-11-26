@@ -1,5 +1,5 @@
 <x-app-layout>
-    <x-slot name="header"><h1 class="text-2xl font-bold">Inventario por lote</h1><p class="mt-1 text-sm text-[#475569]">Consulta existencias y vencimientos por establecimiento y ubicación.</p></x-slot>
+    <x-slot name="header"><h1 class="text-2xl font-bold">Revisar existencias por lote</h1><p class="mt-1 text-sm text-[#475569]">Consulta existencias y vencimientos por establecimiento y ubicación.</p><a href="{{ route('inventario.fisico.index') }}" class="mt-2 inline-block text-sm font-semibold text-[#0F6CBD] underline">Ir a inventario físico</a></x-slot>
     @if (session('status'))<div role="status" class="mb-4 rounded-lg bg-green-50 p-4 text-green-900">{{ session('status') }}</div>@endif
     @if ($errors->any())<div role="alert" class="mb-4 rounded-lg bg-red-50 p-4 text-red-800"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
     <section class="rounded-xl border border-[#CBD5E1] bg-white p-5">

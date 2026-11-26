@@ -114,7 +114,13 @@ class Hu07MostradorTest extends TestCase
         $this->assertStringStartsWith('SIM-', $delivery->folio_simulado);
         $this->assertNull($delivery->numero_comprobante);
         $this->get('/mostrador/'.$delivery->id)->assertOk()->assertSee('Comprobante simulado')->assertSee('no es una boleta electrónica tributaria');
-        $this->get('/mostrador/'.$delivery->id.'/imprimir')->assertOk()->assertSee('Comprobante simulado')->assertSee($delivery->folio_simulado)->assertSee('Paciente de muestra');
+        $impresion = $this->get('/mostrador/'.$delivery->id.'/imprimir')->assertOk()
+            ->assertSee('Copia para el cliente')->assertSee('Copia para atención')
+            ->assertSee('Paciente de muestra')->assertDontSee('Valor unitario')->assertDontSee('Total:');
+        $this->assertSame(2, substr_count($impresion->getContent(), 'Folio: '.$delivery->folio_simulado));
+        $this->assertSame(2, substr_count($impresion->getContent(), '<td>Medicamento de muestra</td>'));
+        $this->assertSame(2, substr_count($impresion->getContent(), '<td>DEMO-HU07</td>'));
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'comprobante.consultado_para_impresion', 'entidad_id' => $delivery->id]);
         $this->post('/mostrador', $data)->assertRedirect();
         $this->assertSame(1, DB::table('dispensaciones')->count());
         $this->assertSame(8, DB::table('existencias')->where('lote_id', DB::table('lotes')->where('producto_id', $product)->value('id'))->value('cantidad'));

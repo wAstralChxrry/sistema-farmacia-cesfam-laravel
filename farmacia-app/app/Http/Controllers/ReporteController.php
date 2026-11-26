@@ -44,12 +44,19 @@ class ReporteController extends Controller
             fwrite($file, "\xEF\xBB\xBF");
             fputcsv($file, $historico
                 ? ['Fecha de corte', 'Producto', 'Concentración', 'Lote', 'Vencimiento', 'Establecimiento', 'Ubicación', 'Saldo según movimientos', 'Movimientos desconocidos', 'Conciliación actual global']
-                : ['Fecha', 'Tipo', 'Producto', 'Concentración', 'Lote', 'Vencimiento', 'Establecimiento', 'Ubicación', 'Cantidad', 'Usuario', 'Referencia tipo', 'Referencia ID'], ',', '"', '');
+                : ['Fecha', 'Tipo', 'Producto', 'Concentración', 'Lote', 'Vencimiento', 'Establecimiento', 'Ubicación', 'Cantidad', 'Usuario', 'Referencia tipo', 'Referencia ID', 'Justificación'], ',', '"', '');
+            $hayFilas = false;
             foreach ($rows->cursor() as $row) {
+                $hayFilas = true;
+                $detalle = $historico ? [] : json_decode($row->correccion_detalle ?? '{}', true);
+                $detalle = is_array($detalle) ? $detalle : [];
                 $fields = $historico
                     ? [$filtros['corte'], $row->producto, $row->concentracion, $row->numero_lote, $row->fecha_vencimiento, $row->establecimiento, $row->ubicacion, $row->saldo, $row->desconocidos, $descuadres ? 'Hay diferencias; revisar historial' : 'Sin diferencias detectadas; no acredita integridad histórica']
-                    : [$row->created_at, $row->tipo, $row->producto, $row->concentracion, $row->numero_lote, $row->fecha_vencimiento, $row->establecimiento, $row->ubicacion, $row->cantidad, $row->usuario, $row->referencia_tipo, $row->referencia_id];
+                    : [$row->created_at, $row->tipo, $row->producto, $row->concentracion, $row->numero_lote, $row->fecha_vencimiento, $row->establecimiento, $row->ubicacion, $row->cantidad, $row->usuario, $row->referencia_tipo, $row->referencia_id, $detalle['motivo'] ?? null];
                 fputcsv($file, array_map(fn ($value) => is_string($value) && preg_match('/^[\s]*[=+@\-\t\r]/u', $value) ? "'".$value : $value, $fields), ',', '"', '');
+            }
+            if ($historico && $descuadres && ! $hayFilas) {
+                fputcsv($file, [$filtros['corte'], 'Sin registros para los filtros', '', '', '', '', '', '', '', 'Hay diferencias; revisar historial'], ',', '"', '');
             }
             fclose($file);
         }, $historico ? 'inventario-historico.csv' : 'kardex.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -66,7 +73,7 @@ class ReporteController extends Controller
             'establecimiento' => ['nullable', 'integer', Rule::exists('establecimientos', 'id')],
             'usuario' => ['nullable', 'integer', Rule::exists('users', 'id')],
             'lote' => ['nullable', 'string', 'max:100'],
-            'sentido' => ['nullable', Rule::in(['entrada', 'salida'])],
+            'sentido' => ['nullable', Rule::in(['entrada', 'salida', 'perdida'])],
         ]);
     }
 

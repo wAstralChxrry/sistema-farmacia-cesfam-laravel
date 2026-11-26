@@ -22,25 +22,33 @@ class CarroParoController extends Controller
         ]);
         $today = today()->toDateString();
         $limit = today()->addDays(30)->toDateString();
-        $query = DB::table('insumos_carro_paro');
+        $saldos = DB::table('insumos_carro_paro')->whereNotNull('grupo_id')->groupBy('grupo_id')->select('grupo_id')
+            ->selectRaw('SUM(CASE WHEN fecha_vencimiento >= ? THEN cantidad_actual ELSE 0 END) as disponible', [$today]);
+        $base = DB::table('insumos_carro_paro')->leftJoin('carro_grupos as grupos', 'grupos.id', '=', 'insumos_carro_paro.grupo_id')
+            ->leftJoinSub($saldos, 'saldos', 'saldos.grupo_id', '=', 'insumos_carro_paro.grupo_id');
+        $query = clone $base;
         if (in_array($filters['carro'] ?? 'todos', ['PARO', 'TRATAMIENTO'], true)) {
-            $query->where('tipo_carro', $filters['carro']);
+            $query->where('insumos_carro_paro.tipo_carro', $filters['carro']);
         }
         if (! empty($filters['buscar'])) {
-            $query->where('nombre', 'like', '%'.$filters['buscar'].'%');
+            $query->where('insumos_carro_paro.nombre', 'like', '%'.$filters['buscar'].'%');
         }
         match ($filters['estado'] ?? 'todos') {
-            'bajo' => $query->whereColumn('cantidad_actual', '<', 'cantidad_minima'),
-            'vencido' => $query->where('cantidad_actual', '>', 0)->where('fecha_vencimiento', '<', $today),
-            'por_vencer' => $query->where('cantidad_actual', '>', 0)->whereBetween('fecha_vencimiento', [$today, $limit]),
-            'vigente' => $query->where('cantidad_actual', '>', 0)->where('fecha_vencimiento', '>', $limit)->whereColumn('cantidad_actual', '>=', 'cantidad_minima'),
+            'bajo' => $query->whereRaw('COALESCE(saldos.disponible, insumos_carro_paro.cantidad_actual) < COALESCE(grupos.cantidad_minima, insumos_carro_paro.cantidad_minima)'),
+            'vencido' => $query->where('cantidad_actual', '>', 0)->where('insumos_carro_paro.fecha_vencimiento', '<', $today),
+            'por_vencer' => $query->where('cantidad_actual', '>', 0)->whereBetween('insumos_carro_paro.fecha_vencimiento', [$today, $limit]),
+            'vigente' => $query->where('cantidad_actual', '>', 0)->where('insumos_carro_paro.fecha_vencimiento', '>', $limit)->whereRaw('COALESCE(saldos.disponible, insumos_carro_paro.cantidad_actual) >= COALESCE(grupos.cantidad_minima, insumos_carro_paro.cantidad_minima)'),
             default => null,
         };
-        $insumos = $query->orderBy('nombre')->paginate(20, ['*'], 'pagina_insumos')->withQueryString();
+        $insumos = $query->leftJoin('lotes', 'lotes.id', '=', 'insumos_carro_paro.lote_id')->leftJoin('establecimientos', 'establecimientos.id', '=', 'insumos_carro_paro.establecimiento_id')
+            ->select('insumos_carro_paro.*', 'lotes.numero_lote', 'establecimientos.nombre as establecimiento', 'grupos.cantidad_minima as minimo_grupo', 'saldos.disponible as disponible_grupo')
+            ->orderBy('insumos_carro_paro.nombre')->paginate(20, ['*'], 'pagina_insumos')->withQueryString();
+        $resumenBase = (clone $base)->when(in_array($filters['carro'] ?? 'todos', ['PARO', 'TRATAMIENTO'], true), fn ($q) => $q->where('insumos_carro_paro.tipo_carro', $filters['carro']));
+        $grupos = 'COUNT(DISTINCT insumos_carro_paro.grupo_id) + COUNT(DISTINCT CASE WHEN insumos_carro_paro.grupo_id IS NULL THEN insumos_carro_paro.id END) as total';
         $resumen = [
-            'total' => DB::table('insumos_carro_paro')->count(),
-            'alerta' => DB::table('insumos_carro_paro')->where(fn ($q) => $q->whereColumn('cantidad_actual', '<', 'cantidad_minima')->orWhere(fn ($expiry) => $expiry->where('cantidad_actual', '>', 0)->where('fecha_vencimiento', '<=', $limit)))->count(),
-            'vencimiento' => DB::table('insumos_carro_paro')->where('cantidad_actual', '>', 0)->where('fecha_vencimiento', '<=', $limit)->count(),
+            'total' => (int) (clone $resumenBase)->selectRaw($grupos)->value('total'),
+            'alerta' => (int) (clone $resumenBase)->where(fn ($q) => $q->whereRaw('COALESCE(saldos.disponible, insumos_carro_paro.cantidad_actual) < COALESCE(grupos.cantidad_minima, insumos_carro_paro.cantidad_minima)')->orWhere(fn ($expiry) => $expiry->where('insumos_carro_paro.cantidad_actual', '>', 0)->where('insumos_carro_paro.fecha_vencimiento', '<=', $limit)))->selectRaw($grupos)->value('total'),
+            'vencimiento' => (int) (clone $resumenBase)->where('insumos_carro_paro.cantidad_actual', '>', 0)->where('insumos_carro_paro.fecha_vencimiento', '<=', $limit)->count(),
         ];
         $preparaciones = DB::table('unidosis')->join('productos', 'productos.id', '=', 'unidosis.producto_id')
             ->join('lotes', 'lotes.id', '=', 'unidosis.lote_id')->join('users', 'users.id', '=', 'unidosis.usuario_id')
@@ -66,15 +74,17 @@ class CarroParoController extends Controller
     public function crear(Request $request, CarroParoService $service): RedirectResponse
     {
         $data = $request->validate([
-            'tipo_carro' => ['nullable', 'in:PARO,TRATAMIENTO'],
-            'nombre' => ['required', 'string', 'max:120'],
-            'cantidad_actual' => ['required', 'integer', 'min:0', 'max:2147483647'],
+            'solicitud_id' => ['required', 'uuid'],
+            'tipo_carro' => ['required', 'in:PARO,TRATAMIENTO'],
+            'producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'establecimiento_id' => ['required', 'integer', 'exists:establecimientos,id'],
+            'ubicacion' => ['required', 'in:BODEGA,VITRINA'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'cantidad_minima' => ['required', 'integer', 'min:0', 'max:2147483647'],
-            'fecha_vencimiento' => ['required', 'date_format:Y-m-d'],
         ]);
         $service->crear($data, $request->user());
 
-        return redirect()->route('carro.index')->with('status', 'Insumo registrado.');
+        return redirect()->route('carro.index')->with('status', 'Traspaso desde inventario registrado por lote.');
     }
 
     public function reponer(int $id, Request $request, CarroParoService $service): RedirectResponse
@@ -142,9 +152,10 @@ class CarroParoController extends Controller
     {
         $data = $request->validate([
             'cantidad_actual' => ['required', 'integer', 'min:0', 'max:2147483647'],
+            'cantidad_anterior' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'motivo' => ['required', 'string', 'max:255'],
         ]);
-        $service->ajustar($id, (int) $data['cantidad_actual'], $data['motivo'], $request->user());
+        $service->ajustar($id, (int) $data['cantidad_actual'], $data['motivo'], $request->user(), (int) $data['cantidad_anterior']);
 
         return redirect()->route('carro.index')->with('status', 'Cantidad ajustada con motivo registrado.');
     }

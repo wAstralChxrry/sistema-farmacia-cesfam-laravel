@@ -70,8 +70,9 @@ class Hu07DispensacionServiceTest extends TestCase
         $this->actingAs($vendedor)->withSession(['mostrador.paciente_id' => $this->request['paciente_id']])->post("/mostrador/recetas/{$recipe}/productos", $data)->assertForbidden();
         $this->actingAs($this->tecnico)->withSession(['mostrador.paciente_id' => $this->request['paciente_id']])->post("/mostrador/recetas/{$recipe}/productos", $data)->assertRedirect('/mostrador');
         $this->assertDatabaseHas('audit_events', ['event_key' => 'receta.productos_registrados', 'entidad_id' => $recipe]);
-        $this->post("/mostrador/recetas/{$recipe}/productos", $data)->assertSessionHasErrors('receta');
+        $this->post("/mostrador/recetas/{$recipe}/productos", $data)->assertRedirect('/mostrador')->assertSessionHasNoErrors();
         $this->assertGreaterThan(0, app(DispensacionService::class)->registrar($this->request, $this->tecnico));
+        $this->post("/mostrador/recetas/{$recipe}/productos", $data)->assertSessionHasErrors('receta');
     }
 
     public function test_no_despacha_un_producto_ausente_de_la_receta(): void

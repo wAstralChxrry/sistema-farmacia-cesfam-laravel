@@ -8,6 +8,7 @@ use App\Http\Controllers\ControladosController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExistenciaController;
 use App\Http\Controllers\InventarioController;
+use App\Http\Controllers\InventarioFisicoController;
 use App\Http\Controllers\MostradorController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\RemesaController;
@@ -67,6 +68,16 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::get('/inventario', [InventarioController::class, 'index'])->middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->name('inventario.index');
     Route::post('/inventario/traspasos', [InventarioController::class, 'transferir'])->middleware(['role:administrador,tecnico_farmacia', 'permission:inventario.traspasar'])->name('inventario.traspasar');
+    Route::middleware(['role:administrador,tecnico_farmacia,quimico_farmaceutico', 'permission:inventario.consultar'])->group(function (): void {
+        Route::get('/inventario-fisico', [InventarioFisicoController::class, 'index'])->name('inventario.fisico.index');
+        Route::get('/inventario-fisico/{id}', [InventarioFisicoController::class, 'show'])->whereNumber('id')->name('inventario.fisico.show');
+    });
+    Route::middleware(['role:administrador', 'permission:productos.gestionar'])->group(function (): void {
+        Route::post('/inventario-fisico', [InventarioFisicoController::class, 'crear'])->name('inventario.fisico.crear');
+        Route::get('/inventario-fisico/{id}/revisar', [InventarioFisicoController::class, 'revisar'])->whereNumber('id')->name('inventario.fisico.revisar');
+        Route::put('/inventario-fisico/{id}', [InventarioFisicoController::class, 'guardar'])->whereNumber('id')->name('inventario.fisico.guardar');
+        Route::post('/inventario-fisico/{id}/confirmar', [InventarioFisicoController::class, 'confirmar'])->whereNumber('id')->name('inventario.fisico.confirmar');
+    });
 
     Route::middleware(['role:administrador', 'permission:pedidos.gestionar'])->group(function (): void {
         Route::get('/pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
