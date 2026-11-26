@@ -42,7 +42,7 @@ class Hu05Hu06ReposicionTest extends TestCase
     public function test_administrador_confirma_cantidad_editada_consulta_historial_e_imprime_orden(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Administrador]);
-        $category = DB::table('categorias')->insertGetId(['nombre' => 'Medicamentos']);
+        $category = DB::table('categorias')->insertGetId(['nombre' => 'Medicamentos ficticios']);
         $product = DB::table('productos')->insertGetId(['categoria_id' => $category, 'nombre' => 'Producto ficticio', 'codigo_barras' => 'RF07-1', 'stock_minimo' => 10]);
         $site = DB::table('establecimientos')->insertGetId(['codigo' => 'RF07', 'nombre' => 'Centro ficticio']);
 

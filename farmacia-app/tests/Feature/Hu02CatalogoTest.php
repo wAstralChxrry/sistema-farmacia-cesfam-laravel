@@ -12,6 +12,29 @@ class Hu02CatalogoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_familias_iniciales_son_idempotentes_y_conservan_categorias_existentes(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Administrador]);
+        $categoria = DB::table('categorias')->insertGetId(['nombre' => 'Categoría existente']);
+        $producto = DB::table('productos')->insertGetId(['nombre' => 'Producto existente', 'categoria_id' => $categoria, 'codigo_barras' => 'PREEXISTENTE', 'stock_minimo' => 0]);
+        $migracion = require database_path('migrations/2026_11_21_000001_add_familias_iniciales.php');
+        $migracion->up();
+        $migracion->up();
+
+        foreach (['Medicamentos', 'Dispositivos médicos', 'Insumos dentales'] as $familia) {
+            $this->assertSame(1, DB::table('categorias')->where('nombre', $familia)->count());
+        }
+        $this->assertDatabaseHas('productos', ['id' => $producto, 'categoria_id' => $categoria]);
+        $this->actingAs($admin)->get('/productos/nuevo')->assertOk()
+            ->assertSeeInOrder(['Familias principales', 'Dispositivos médicos', 'Insumos dentales', 'Medicamentos', 'Otras categorías existentes', 'Categoría existente'])
+            ->assertSee('Precio inicial de compra referencial');
+        $this->get("/productos/{$producto}/editar")->assertOk()
+            ->assertSee('value="'.$categoria.'" selected', false)
+            ->assertSeeInOrder(['Familias principales', 'Medicamentos', 'Otras categorías existentes', 'Categoría existente']);
+        $this->put("/productos/{$producto}", ['nombre' => 'Producto existente', 'categoria_id' => $categoria, 'codigo_barras' => 'PREEXISTENTE', 'stock_minimo' => 0])->assertRedirect('/productos');
+        $this->assertDatabaseHas('productos', ['id' => $producto, 'categoria_id' => $categoria]);
+    }
+
     public function test_producto_genera_sku_y_valida_sku_y_precio(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Administrador]);

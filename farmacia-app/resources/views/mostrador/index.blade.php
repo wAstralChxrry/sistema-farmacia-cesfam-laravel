@@ -65,18 +65,26 @@
             <section class="rounded-xl border border-[#CBD5E1] bg-white p-5" aria-label="Medicamentos prescritos">
                 <h2 class="text-lg font-semibold">Medicamentos prescritos</h2>
                 <p class="mt-1 text-sm text-[#475569]">El detalle debe coincidir con la receta antes de dispensar.</p>
-                @foreach ($recetas as $receta)
+                @foreach ($recetasDetalle as $receta)
                     <div class="mt-4 border-t border-[#CBD5E1] pt-4 text-sm">
                         <p class="font-semibold">Receta {{ $receta->numero }}</p>
+                        @if ($receta->fecha_emision > today()->toDateString())<p class="mt-1 text-amber-800">Aún no vigente. No disponible para dispensación.</p>@elseif ($receta->vigente_hasta < today()->toDateString())<p class="mt-1 text-amber-800">Vencida. No disponible para dispensación.</p>@endif
                         @if ($detalleRecetas->has($receta->id))
-                            <ul class="mt-2 list-disc pl-5">@foreach ($detalleRecetas[$receta->id] as $item)<li>{{ $item->nombre }} {{ $item->concentracion }}</li>@endforeach</ul>
-                        @elseif (auth()->user()->role !== \App\Enums\UserRole::Vendedor)
-                            <p class="mt-2">Registra todos los medicamentos que figuran en la receta. Una vez guardados no se pueden modificar aquí.</p>
+                            <ul class="mt-2 list-disc pl-5">@foreach ($detalleRecetas[$receta->id] as $item)<li>{{ $item->nombre }} {{ $item->concentracion }} @if (! $item->activo)<span class="text-amber-800">(inactivo)</span>@endif</li>@endforeach</ul>
+                        @endif
+                        @if (auth()->user()->role !== \App\Enums\UserRole::Vendedor && ! $recetasConDispensacion->contains($receta->id))
+                            <details class="mt-2" @if (! $detalleRecetas->has($receta->id)) open @endif>
+                            <summary class="cursor-pointer font-semibold text-[#0F6CBD]">{{ $detalleRecetas->has($receta->id) ? 'Corregir detalle' : 'Registrar detalle' }}</summary>
+                            <p class="mt-2">Selecciona todos los medicamentos que figuran en la receta. Al guardar se reemplaza el detalle anterior; solo se pueden seleccionar productos activos.</p>
+                            @if ($detalleRecetas->get($receta->id, collect())->contains('activo', false))<p class="mt-2 font-semibold text-amber-800">Hay productos inactivos en el detalle actual. Para conservarlos, deben reactivarse antes de guardar.</p>@endif
                             <form method="POST" action="{{ route('mostrador.receta.productos', $receta->id) }}" class="mt-3 space-y-2">@csrf
-                                <fieldset><legend class="font-medium">Medicamentos de la receta</legend>@foreach ($productos as $producto)<label class="mt-2 block"><input type="checkbox" name="productos[]" value="{{ $producto->id }}"> {{ $producto->nombre }} {{ $producto->concentracion }}</label>@endforeach</fieldset>
+                                <fieldset><legend class="font-medium">Medicamentos de la receta</legend>@foreach ($productos as $producto)<label class="mt-2 block"><input type="checkbox" name="productos[]" value="{{ $producto->id }}" @checked($detalleRecetas->get($receta->id, collect())->contains('producto_id', $producto->id))> {{ $producto->nombre }} {{ $producto->concentracion }}</label>@endforeach</fieldset>
                                 <button class="min-h-11 rounded-lg bg-[#0F6CBD] px-4 font-semibold text-white">Guardar detalle</button>
                             </form>
-                        @else
+                            </details>
+                        @elseif (auth()->user()->role !== \App\Enums\UserRole::Vendedor)
+                            <p class="mt-2">El detalle no se puede modificar porque la receta tiene dispensaciones registradas, incluidas las pendientes.</p>
+                        @elseif (! $detalleRecetas->has($receta->id))
                             <p class="mt-2">Detalle pendiente. Solicita su registro a un técnico o químico farmacéutico.</p>
                         @endif
                     </div>

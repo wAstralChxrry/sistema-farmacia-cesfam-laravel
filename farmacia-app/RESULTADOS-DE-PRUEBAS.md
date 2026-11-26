@@ -1,5 +1,14 @@
 # Seguimiento de pruebas
 
+## Cambios de la sesión del 26 de noviembre de 2026
+
+- La suite PHPUnit aislada sobre SQLite pasó **192 pruebas y 1625 aserciones** tras la revisión final. Este resultado no acredita por sí solo una versión desplegada.
+- Una prueba puntual con dos conexiones MySQL reprodujo y verificó la corrección de alertas de stock del carro después de traslados concurrentes. No sustituye una prueba de estrés.
+- En MySQL 8.4 aislado se ejecutaron **32 pruebas y 305 aserciones** de carro, pérdidas y Kardex. En otra base MySQL aislada se ejecutaron **27 pruebas y 217 aserciones** del flujo de recetas y dispensación; el mismo conjunto pasó en SQLite. Los datos fueron ficticios.
+- Una prueba puntual concurrente en MySQL aislado enfrentó la corrección del detalle de una receta con su dispensación en ambos órdenes: cuando ganó la corrección se rechazó la entrega con el producto anterior, y cuando ganó la entrega se rechazó la corrección. No es una prueba de estrés ni acredita todas las condiciones de concurrencia.
+- El usuario informó el **26 de noviembre de 2026** que las dos copias del comprobante funcionan en una impresora real. Es aceptación comunicada por el usuario; no se registraron modelo de impresora, navegador ni sistema operativo.
+- Las pruebas anteriores cubren solo sus escenarios. La aceptación funcional integral, el proveedor de boleta electrónica y la validación de los cambios en el entorno de destino no se deducen de estos resultados.
+
 Esta tabla relaciona los casos CP-01 a CP-20 del informe Eva 2 con la evidencia disponible en el proyecto. Una prueba automatizada puede cubrir solo una parte del caso; tener el archivo no demuestra que todos sus escenarios estén aprobados. No se emplearon datos reales.
 
 **Referencia de ejecución:** el 16 de noviembre de 2026 la suite aislada sobre SQLite pasó 151 pruebas y 1177 comprobaciones. La tabla identifica los archivos asociados a esa ejecución, no una medición de cobertura porcentual. La evidencia puntual de AWS está en el [contexto del proyecto](../PROYECTO%20CESFAM%20-%20CONTEXTO%20COMPLETO.md); no acredita todos los escenarios ni la compatibilidad entre navegadores.

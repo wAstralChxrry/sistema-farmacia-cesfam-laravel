@@ -56,44 +56,46 @@ class Hu10ServiciosTest extends TestCase
     {
         $usuario = $this->tecnico();
         $service = app(CarroParoService::class);
-        $vencimiento = today()->addDays(10)->toDateString();
-        $id = $service->crear(['nombre' => 'Insumo', 'cantidad_actual' => 1, 'cantidad_minima' => 2, 'fecha_vencimiento' => $vencimiento], $usuario);
+        [$producto, $establecimiento, $lote] = $this->inventario();
+        $data = ['tipo_carro' => 'PARO', 'solicitud_id' => (string) Str::uuid(), 'producto_id' => $producto, 'establecimiento_id' => $establecimiento, 'ubicacion' => 'BODEGA', 'cantidad' => 1, 'cantidad_minima' => 2];
+        $service->crear($data, $usuario);
+        $id = DB::table('insumos_carro_paro')->where('lote_id', $lote)->value('id');
         $this->assertDatabaseHas('alertas', ['insumo_id' => $id, 'tipo' => 'CARRO_STOCK', 'estado' => 'ACTIVA']);
         app(AlertaService::class)->revisar();
         $this->assertSame(1, DB::table('alertas')->where('insumo_id', $id)->where('tipo', 'CARRO_STOCK')->count());
-        $service->reponer($id, 2, $vencimiento, $usuario);
+        $service->crear([...$data, 'solicitud_id' => (string) Str::uuid(), 'cantidad' => 2], $usuario);
         $this->assertDatabaseHas('insumos_carro_paro', ['id' => $id, 'cantidad_actual' => 3]);
         $this->assertDatabaseHas('alertas', ['insumo_id' => $id, 'tipo' => 'CARRO_STOCK', 'estado' => 'SUPERADA']);
-        $service->ajustar($id, 1, 'Uso de prueba', $usuario);
+        $service->ajustar($id, 1, 'Uso de prueba', $usuario, 3);
         $this->assertSame(2, DB::table('alertas')->where('insumo_id', $id)->where('tipo', 'CARRO_STOCK')->count());
-        $this->assertDatabaseHas('audit_events', ['event_key' => 'carro.repuesto', 'actor_user_id' => $usuario->id, 'entidad_id' => $id]);
+        $this->assertDatabaseHas('audit_events', ['event_key' => 'carro.traspasado', 'actor_user_id' => $usuario->id]);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'carro.insumo_ajustado', 'actor_user_id' => $usuario->id, 'entidad_id' => $id]);
     }
 
     public function test_vencimiento_se_detecta_al_ejecutar_la_revision_diaria(): void
     {
         $service = app(CarroParoService::class);
-        $id = $service->crear(['nombre' => 'Insumo', 'cantidad_actual' => 1, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDays(31)->toDateString()], $this->tecnico());
+        $id = DB::table('insumos_carro_paro')->insertGetId(['nombre' => 'Insumo previo', 'cantidad_actual' => 1, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDays(31)->toDateString()]);
+        $service->actualizarAlertas($id);
         $this->assertDatabaseMissing('alertas', ['insumo_id' => $id, 'tipo' => 'CARRO_VENCIMIENTO']);
         $this->travel(1)->days();
         app(AlertaService::class)->revisar();
         $this->assertDatabaseHas('alertas', ['insumo_id' => $id, 'tipo' => 'CARRO_VENCIMIENTO', 'estado' => 'ACTIVA']);
     }
 
-    public function test_reposicion_no_mezcla_vencimientos_y_permite_cambio_sin_existencias(): void
+    public function test_registro_historico_no_admite_reposicion_sin_trazabilidad(): void
     {
         $service = app(CarroParoService::class);
         $usuario = $this->tecnico();
-        $id = $service->crear(['nombre' => 'Insumo', 'cantidad_actual' => 1, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDay()->toDateString()], $usuario);
+        $id = DB::table('insumos_carro_paro')->insertGetId(['nombre' => 'Insumo previo', 'cantidad_actual' => 1, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDay()->toDateString()]);
         try {
             $service->reponer($id, 2, today()->addDays(3)->toDateString(), $usuario);
-            $this->fail('No se deben mezclar vencimientos.');
+            $this->fail('No debe admitirse reposición manual.');
         } catch (ValidationException) {
             $this->assertDatabaseHas('insumos_carro_paro', ['id' => $id, 'cantidad_actual' => 1]);
         }
-        $service->ajustar($id, 0, 'Descarte', $usuario);
-        $service->reponer($id, 2, today()->addDays(3)->toDateString(), $usuario);
-        $this->assertDatabaseHas('insumos_carro_paro', ['id' => $id, 'cantidad_actual' => 2, 'fecha_vencimiento' => today()->addDays(3)->toDateString()]);
+        $service->ajustar($id, 0, 'Descarte', $usuario, 1);
+        $this->assertDatabaseHas('insumos_carro_paro', ['id' => $id, 'cantidad_actual' => 0]);
     }
 
     public function test_unidosis_descuenta_en_orden_fefo_y_guarda_datos_del_rotulo(): void
@@ -165,9 +167,9 @@ class Hu10ServiciosTest extends TestCase
     {
         $service = app(CarroParoService::class);
         $usuario = $this->tecnico();
-        $id = $service->crear(['nombre' => 'Insumo', 'cantidad_actual' => 2, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDays(60)->toDateString()], $usuario);
+        $id = DB::table('insumos_carro_paro')->insertGetId(['nombre' => 'Insumo previo', 'cantidad_actual' => 2, 'cantidad_minima' => 1, 'fecha_vencimiento' => today()->addDays(60)->toDateString()]);
         try {
-            $service->ajustar($id, 1, '   ', $usuario);
+            $service->ajustar($id, 1, '   ', $usuario, 2);
             $this->fail('El motivo es obligatorio.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('motivo', $exception->errors());

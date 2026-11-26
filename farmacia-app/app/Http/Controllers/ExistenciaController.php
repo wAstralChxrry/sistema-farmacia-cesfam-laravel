@@ -109,6 +109,7 @@ class ExistenciaController extends Controller
             'cantidad_anterior' => ['required', 'integer', 'min:0', 'max:4294967295'],
             'cantidad' => ['required', 'integer', 'regex:/\A(?:0|[1-9][0-9]*)\z/', 'min:0', 'max:4294967295'],
             'motivo' => ['required', 'string', 'max:255'],
+            'es_perdida' => ['nullable', 'boolean'],
         ], [
             'required' => 'El campo :attribute es obligatorio.',
             'cantidad.regex' => 'Ingresa un número entero sin ceros al inicio.',
@@ -129,15 +130,24 @@ class ExistenciaController extends Controller
             abort_unless($stock, 404);
             $previous = (int) $stock->cantidad;
             $corrected = (int) $data['cantidad'];
+            $motivo = trim($data['motivo']);
+            $perdida = (bool) ($data['es_perdida'] ?? false);
+            if ($motivo === '') {
+                throw ValidationException::withMessages(['motivo' => 'Ingresa una justificación.']);
+            }
             if ($previous !== (int) $data['cantidad_anterior']) {
                 throw ValidationException::withMessages(['cantidad' => 'El stock cambió desde que abriste el formulario. Vuelve a abrirlo y revisa la cantidad actual.']);
             }
             if ($previous === $corrected) {
                 throw ValidationException::withMessages(['cantidad' => 'La cantidad corregida debe ser distinta de la cantidad actual.']);
             }
+            if ($perdida && $corrected >= $previous) {
+                throw ValidationException::withMessages(['es_perdida' => 'Solo una disminución de stock puede registrarse como pérdida.']);
+            }
             DB::table('existencias')->where($key)->update(['cantidad' => $corrected, 'updated_at' => now()]);
-            $movementId = DB::table('movimientos_stock')->insertGetId([...$key, 'user_id' => $request->user()->id, 'tipo' => $corrected > $previous ? 'correccion_entrada' : 'correccion_salida', 'cantidad' => abs($corrected - $previous), 'created_at' => now(), 'updated_at' => now()]);
-            app(AuditLogger::class)->record('stock.corrected', details: ['cantidad_anterior' => $previous, 'cantidad_corregida' => $corrected, 'motivo' => $data['motivo']], entity: 'movimientos_stock', entityId: $movementId);
+            $tipo = $perdida ? 'perdida_salida' : ($corrected > $previous ? 'correccion_entrada' : 'correccion_salida');
+            $movementId = DB::table('movimientos_stock')->insertGetId([...$key, 'user_id' => $request->user()->id, 'tipo' => $tipo, 'cantidad' => abs($corrected - $previous), 'created_at' => now(), 'updated_at' => now()]);
+            app(AuditLogger::class)->record('stock.corrected', details: ['cantidad_anterior' => $previous, 'cantidad_corregida' => $corrected, 'motivo' => $motivo, 'clasificacion' => $perdida ? 'perdida' : 'correccion'], entity: 'movimientos_stock', entityId: $movementId);
         });
 
         return redirect()->route('existencias.index')->with('status', 'Stock corregido y movimiento registrado.');

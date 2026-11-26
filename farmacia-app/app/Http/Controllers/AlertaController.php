@@ -13,11 +13,12 @@ class AlertaController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate(['estado' => ['nullable', 'in:activas,historial'], 'establecimiento_id' => ['nullable', 'integer', 'exists:establecimientos,id'], 'tipo' => ['nullable', 'in:STOCK,VENCIMIENTO'], 'producto_id' => ['nullable', 'integer', 'exists:productos,id']]);
+        $filters = $request->validate(['estado' => ['nullable', 'in:activas,historial'], 'establecimiento_id' => ['nullable', 'integer', 'exists:establecimientos,id'], 'tipo' => ['nullable', 'in:STOCK,VENCIMIENTO,CARRO_STOCK,CARRO_VENCIMIENTO'], 'producto_id' => ['nullable', 'integer', 'exists:productos,id']]);
         $history = ($filters['estado'] ?? 'activas') === 'historial';
-        $query = DB::table('alertas')->join('establecimientos', 'establecimientos.id', '=', 'alertas.establecimiento_id')
-            ->leftJoin('productos', 'productos.id', '=', 'alertas.producto_id')->leftJoin('users', 'users.id', '=', 'alertas.resuelta_por')
-            ->select('alertas.*', 'establecimientos.nombre as establecimiento', 'productos.nombre as producto', 'users.name as responsable')
+        $query = DB::table('alertas')->leftJoin('establecimientos', 'establecimientos.id', '=', 'alertas.establecimiento_id')
+            ->leftJoin('productos', 'productos.id', '=', 'alertas.producto_id')->leftJoin('insumos_carro_paro as insumos', 'insumos.id', '=', 'alertas.insumo_id')->leftJoin('users', 'users.id', '=', 'alertas.resuelta_por')
+            ->select('alertas.*', 'establecimientos.nombre as establecimiento', 'productos.nombre as producto', 'insumos.nombre as insumo', 'insumos.tipo_carro', 'users.name as responsable')
+            ->whereIn('alertas.tipo', ['STOCK', 'VENCIMIENTO', 'CARRO_STOCK', 'CARRO_VENCIMIENTO'])
             ->whereIn('alertas.estado', $history ? ['RESUELTA', 'SUPERADA'] : ['ACTIVA'])
             ->when(! empty($filters['establecimiento_id']), fn ($q) => $q->where('alertas.establecimiento_id', $filters['establecimiento_id']))
             ->when(! empty($filters['tipo']), fn ($q) => $q->where('alertas.tipo', $filters['tipo']))

@@ -29,7 +29,7 @@ class CatalogoController extends Controller
 
     public function create(): View
     {
-        return view('catalogo.form', ['product' => null, 'categories' => DB::table('categorias')->orderBy('nombre')->get()]);
+        return view('catalogo.form', ['product' => null, ...$this->categoriasFormulario()]);
     }
 
     public function edit(int $id): View
@@ -37,7 +37,15 @@ class CatalogoController extends Controller
         $product = DB::table('productos')->where('id', $id)->first();
         abort_unless($product, 404);
 
-        return view('catalogo.form', ['product' => $product, 'categories' => DB::table('categorias')->orderBy('nombre')->get()]);
+        return view('catalogo.form', ['product' => $product, ...$this->categoriasFormulario()]);
+    }
+
+    private function categoriasFormulario(): array
+    {
+        [$families, $otherCategories] = DB::table('categorias')->orderBy('nombre')->get()
+            ->partition(fn ($category) => in_array(Str::lower(Str::ascii($category->nombre)), ['medicamentos', 'dispositivos medicos', 'insumos dentales'], true));
+
+        return compact('families', 'otherCategories');
     }
 
     public function save(Request $request, ?int $id = null): RedirectResponse

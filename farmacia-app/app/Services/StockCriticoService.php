@@ -20,7 +20,7 @@ class StockCriticoService
             ->groupBy('pedido_detalle.producto_id')->pluck('cantidad', 'producto_id');
         $consumos = DB::table('movimientos_stock')->join('lotes', 'lotes.id', '=', 'movimientos_stock.lote_id')
             ->where('movimientos_stock.establecimiento_id', $establecimiento)
-            ->whereIn('movimientos_stock.tipo', ['dispensacion_salida', 'unidosis_salida'])
+            ->whereIn('movimientos_stock.tipo', ['dispensacion_salida', 'unidosis_salida', 'carro_salida'])
             ->where('movimientos_stock.created_at', '>=', now()->subDays(30))
             ->where('movimientos_stock.created_at', '<=', now())
             ->select('lotes.producto_id')->selectRaw('SUM(movimientos_stock.cantidad) as cantidad')
