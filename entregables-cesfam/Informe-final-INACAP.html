@@ -1,83 +1,122 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe final de proyecto</title><style>@page{size:letter;margin:36mm 17mm 17mm}body{font-family:"Times New Roman",Times,serif;color:#000;font-size:11pt;line-height:1.5;text-align:justify}h1{font-size:14pt;color:#000;margin:16pt 0 9pt;text-align:center;break-after:avoid}h2{font-size:11.5pt;font-weight:bold;margin:12pt 0 6pt;break-after:avoid}.cover{text-align:center}.cover h1{font-size:20pt;margin:55pt 0 28pt}.cover h2{font-size:20pt;margin:0 0 25pt}.cover .subtitle{font-size:14pt}.cover .details{text-align:left;margin-top:115pt}.cover .details p{margin:0 0 6pt}.pagebreak{break-after:page}.index p{margin:0 0 5pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}figure img{width:100%;max-width:165mm;height:auto}figcaption{font-size:10pt;font-style:italic}</style></head><body><section class="cover"><h1>INFORME FINAL</h1><h2>SISTEMA DE FARMACIA ASISTENCIAL CESFAM</h2><p class="subtitle">Sistema de simulación de farmacia CESFAM · Proyecto Integrado</p><div class="details"><p>NOMBRES:</p><p>     MÁXIMO AGUSTO ALDEA GARRIDO.</p><p>     GABRIEL IGNACIO MARTEL CÁRCAMO.</p><p>CARRERA: INGENIERÍA EN CIBERSEGURIDAD.</p><p>ASIGNATURA: PROYECTO INTEGRADO.</p><p>DOCENTE: ROBERTO ALEXIS ALVEAL ORTEGA.</p><p>FECHA: 27 DE NOVIEMBRE DE 2026.</p><p>Datos académicos según Eva 2; confirmar antes de entregar.</p></div></section><div class="pagebreak"></div><section class="index"><h1>Índice</h1><p>Resumen ejecutivo</p><p>1. Introducción y contexto</p><p>2. Objetivos</p><p>3. Alcance y usuarios</p><p>4. Interfaces y necesidades del negocio</p><p>5. Diseño técnico y base de datos</p><p>6. Seguridad y colaboración</p><p>7. Entorno e implementación</p><p>8. Plan y protocolo de pruebas</p><p>9. Resultados documentados y comparación</p><p>10. Recomendaciones de mejora</p><p>11. Matriz de trazabilidad frente a la rúbrica</p><p>12. Preguntas para preparar la defensa</p><p>13. Conclusiones</p><p>Referencias</p></section><div class="pagebreak"></div><h1>RESUMEN EJECUTIVO</h1>
-<p>El proyecto desarrolla una aplicación web para simular procesos de farmacia asistencial en un CESFAM. Su alcance comprende administración de productos y lotes, recepción, existencias, inventario físico, recetas, dispensación, carros de paro, unidosis, alertas, reportes y auditoría. El presente informe contrasta la implementación y las evidencias existentes con la rúbrica proporcionada.</p>
-<p>La documentación de pruebas registra resultados favorables en automatización y escenarios específicos. También identifica límites: las pruebas de carga y seguridad no cubren toda la aplicación, y la aceptación final de los procesos corresponde a los usuarios y al docente.</p>
-<h1>1. INTRODUCCIÓN Y CONTEXTO</h1>
-<p>La gestión de medicamentos requiere conocer existencias y vencimientos, registrar las operaciones realizadas y mantener trazabilidad de lotes. El proyecto plantea una simulación académica que reúne esas tareas en una aplicación con perfiles y controles. El sistema no acredita una integración con sistemas sanitarios reales ni reemplaza una evaluación de cumplimiento normativo.</p>
-<h1>2. OBJETIVOS</h1>
-<h2>Objetivo general</h2>
-<p>Desarrollar y evaluar una solución web de simulación que apoye el control de productos farmacéuticos y la atención de pacientes en un CESFAM.</p>
-<h2>Objetivos específicos</h2>
-<p class="bullet">• Organizar el catálogo y separar la consulta de existencias del inventario físico.</p>
-<p class="bullet">• Registrar movimientos por producto y lote para apoyar FEFO y trazabilidad.</p>
-<p class="bullet">• Facilitar el registro de recetas, dispensación y autorización de operaciones sujetas a control.</p>
-<p class="bullet">• Proporcionar reportes, alertas y auditoría para supervisar el proceso.</p>
-<p class="bullet">• Documentar instalación, uso y evidencias de pruebas para facilitar mantenimiento y evaluación.</p>
-<h1>3. ALCANCE Y USUARIOS</h1>
-<p>La solución contempla administrador, vendedor, técnico en farmacia y químico farmacéutico. Las funciones disponibles dependen del perfil. Los pacientes y operaciones mostrados en las capturas de este informe son ficticios y provienen de una instalación aislada.</p>
-<p>Dentro del alcance están el catálogo, entradas, salidas, lotes, consultas, conteos, recetas y reportes. La integración con sistemas externos de salud y la emisión tributaria real no están acreditadas por la evidencia revisada.</p>
-<h1>4. INTERFACES Y NECESIDADES DEL NEGOCIO</h1>
-<p>Las vistas agrupan datos maestros, operaciones y reportes. El catálogo permite administrar productos; existencias consulta cantidades; inventario físico permite contar y analizar diferencias. Las recetas y dispensaciones relacionan paciente, producto y lote. Carro de paro y unidosis atienden procesos específicos de la simulación.</p>
-<p>La consistencia se observa en la navegación y en formularios de la aplicación. La cobertura completa y la facilidad de uso deben contrastarse con una pauta de aceptación ejecutada por usuarios; no se asigna automáticamente un nivel de la rúbrica.</p>
-<figure><img src="capturas/03-productos.png"><figcaption>Figura 1. Catálogo de productos de la aplicación.</figcaption></figure>
-<figure><img src="capturas/05-existencias.png"><figcaption>Figura 2. Consulta de existencias.</figcaption></figure>
-<figure><img src="capturas/13-paciente.png"><figcaption>Figura 3. Ficha y receta en la instalación de demostración.</figcaption></figure>
-<h1>5. DISEÑO TÉCNICO Y BASE DE DATOS</h1>
-<p>La aplicación usa Laravel 13, PHP 8.4, Blade, Alpine.js y Vite. El proyecto describe MySQL 8.4, contenedores Docker y servicios AWS para su entorno de demostración. La arquitectura separa interfaz, reglas de aplicación y persistencia; se debe verificar cada configuración en el entorno utilizado.</p>
-<p>Las entidades incluyen productos, familias, lotes, existencias, pacientes, recetas, entregas, movimientos, usuarios, roles y auditoría. Sus relaciones permiten mantener detalle por lote y asociar las operaciones con quien las realiza.</p>
-<p>El uso de entidades relacionadas reduce duplicación de datos maestros. Las migraciones y consultas constituyen la evidencia técnica para revisar claves, índices y normalización. No se dispone de un análisis integral de planes de ejecución o carga representativa que permita afirmar una optimización avanzada de toda la base.</p>
-<h1>6. SEGURIDAD Y COLABORACIÓN</h1>
-<p>El sistema utiliza autenticación, permisos por rol, validaciones y revisión independiente para determinadas operaciones. La auditoría permite investigar eventos, con la salvedad de que la IP del visitante depende de la configuración segura del proxy. La ausencia total de vulnerabilidades no se puede inferir de estas medidas.</p>
-<p>El repositorio contiene código, documentación y un historial de cambios que facilita la revisión y continuidad del trabajo. La distribución efectiva de responsabilidades y participación individual debe respaldarse con los registros del equipo; este informe no atribuye contribuciones sin evidencia.</p>
-<h1>7. ENTORNO E IMPLEMENTACIÓN</h1>
-<p>La instalación debe seguir README.md y farmacia-app/README.md: preparar las variables del entorno, dependencias, servicios y base de datos; ejecutar migraciones y compilar recursos; finalmente comprobar acceso y módulos por perfil. Las credenciales deben mantenerse fuera del repositorio.</p>
-<p>Para repetir una demostración, utilizar una base aislada y cargar únicamente datos de prueba. Antes de cambios en entornos compartidos se requiere verificar el destino y disponer de respaldo recuperable. La documentación técnica adjunta amplía estas precauciones y orienta a los archivos fuente.</p>
-<h1>8. PLAN Y PROTOCOLO DE PRUEBAS</h1>
-<p>Una ejecución reproducible debe identificar versión, entorno, datos iniciales, rol, pasos, resultado esperado, resultado observado, evidencia, estado e incidencias. Los casos siguientes representan el alcance recomendado; no se afirma que todos hayan sido ejecutados durante la preparación de este informe.</p>
-<p class="bullet">• Acceso: ingresar con credenciales válidas e inválidas y comprobar restricciones de cada rol.</p>
-<p class="bullet">• Maestros y pacientes: crear, editar, desactivar y buscar; probar campos obligatorios y duplicados.</p>
-<p class="bullet">• Stock y lotes: recibir producto, consultar existencia, verificar FEFO con dos vencimientos y excluir lote vencido.</p>
-<p class="bullet">• Inventario: contar, revisar diferencias, justificar pérdida y comprobar el movimiento resultante.</p>
-<p class="bullet">• Receta: registrar y corregir antes de la entrega; probar fecha futura, vencida, cuota y autorización.</p>
-<p class="bullet">• Carro y unidosis: trasladar desde stock general, comprobar cantidades y lote, revisar alertas y restricciones.</p>
-<p class="bullet">• Reportes y comprobante: comparar kardex con operaciones, comprobar auditoría e imprimir dos copias sin precios.</p>
-<p class="bullet">• Bordes y carga: agotar stock, duplicar solicitudes concurrentes y medir respuesta con carga representativa, registrando límites del entorno.</p>
-<h1>9. RESULTADOS DOCUMENTADOS Y COMPARACIÓN</h1>
-<p>La siguiente comparación usa los resultados históricos consignados en farmacia-app/RESULTADOS-DE-PRUEBAS.md y la confirmación de impresión proporcionada por el usuario. No representa una nueva ejecución en esta fecha.</p>
-<h2>Automatización funcional</h2>
-<p>Esperado: las pruebas definidas finalizan correctamente. Observado: se registran 192 pruebas y 1.625 aserciones en SQLite al 26 de noviembre de 2026; también se documentan subconjuntos MySQL y cinco pruebas JavaScript. Límite: no demuestra cobertura del 100 % de escenarios.</p>
-<h2>Receta, carro y pérdidas con MySQL</h2>
-<p>Esperado: ejecutar los escenarios seleccionados en el motor usado por el proyecto. Observado: se informan 27 pruebas y 217 aserciones para recetas, y 32 pruebas y 305 aserciones para carro, pérdidas y kardex. Límite: son subconjuntos y no sustituyen una ejecución integral en el entorno de presentación.</p>
-<h2>Carga local</h2>
-<p>Esperado: observar comportamiento bajo una carga definida. Observado: el registro informa 20 sesiones durante 60 segundos, 4.425 solicitudes, cero errores y p95 de 124,4 ms en un escenario local. Límite: no permite extrapolar capacidad a AWS ni a usuarios reales.</p>
-<h2>Seguridad ZAP</h2>
-<p>Esperado: identificar hallazgos para revisión. Observado: el análisis activo limitado de una ruta reportó 39 alertas, de ellas 6 medias, 13 bajas y 20 informativas; ninguna alta en ese alcance. Discrepancia: existen alertas que requieren clasificación y corrección o justificación. No es un análisis completo de seguridad.</p>
-<h2>Impresión de comprobante</h2>
-<p>Esperado: dos copias sin precios en una impresora. Observado: el usuario confirmó que las dos copias funcionaron en una impresora real. Límite: no se registraron aquí modelo, navegador, fecha de protocolo ni evidencia visual del papel.</p>
-<h1>10. RECOMENDACIONES DE MEJORA</h1>
-<p class="bullet">• Prioridad alta: revisar una por una las alertas ZAP, reproducirlas, corregir o justificar su clasificación y repetir el análisis en un entorno aislado.</p>
-<p class="bullet">• Prioridad alta: ejecutar con el docente una pauta de aceptación de receta, FEFO, lote vencido, pérdida justificada y transferencia al carro; conservar capturas y resultados esperados y observados.</p>
-<p class="bullet">• Prioridad media: repetir pruebas con MySQL y añadir concurrencia y escenarios de borde donde la cobertura sea insuficiente; conservar versión y datos iniciales.</p>
-<p class="bullet">• Prioridad media: medir consultas e índices con un volumen representativo antes de proponer cambios de optimización.</p>
-<p class="bullet">• Prioridad media: probar la impresión y navegación en los dispositivos reales de presentación y registrar las configuraciones.</p>
-<p class="bullet">• Prioridad continua: documentar decisiones del equipo, actualizar instrucciones de instalación y revisar respaldo y recuperación.</p>
-<h1>11. MATRIZ DE TRAZABILIDAD FRENTE A LA RÚBRICA</h1>
-<p class="bullet">• 3.1.1.1 y 3.1.1.2 — Interfaces y lineamientos: secciones 4 y manual visual; pendiente validación integral de usabilidad y cobertura con usuarios.</p>
-<p class="bullet">• Estructura de base de datos y optimización — sección 5 y migraciones; pendiente medición exhaustiva de índices y rendimiento.</p>
-<p class="bullet">• 3.1.3.5 y 3.1.3.6 — Seguridad y colaboración: sección 6, historial del repositorio y resultados de seguridad; pendientes revisión de alertas y respaldo de aportes individuales.</p>
-<p class="bullet">• 3.1.4.7 y 3.1.4.8 — Entorno e implementación: sección 7, README y documentación técnica adjunta; verificar reproducción en un equipo limpio.</p>
-<p class="bullet">• 3.1.5.9, 3.1.5.10 y 3.1.5.11 — Plan, ejecución y validación: secciones 8 y 9; completar casos pendientes con protocolo y evidencias.</p>
-<p class="bullet">• 3.1.6.12 y 3.1.6.13 — Comparación y recomendaciones: secciones 9 y 10, que distinguen resultados documentados, límites y acciones.</p>
-<p class="bullet">• 3.1.6.14 — Respuesta a preguntas: preparar defensa oral con los fundamentos y límites de este informe; el desempeño no puede evaluarse anticipadamente.</p>
-<p class="bullet">• 3.1.6.15 — Informe final: este documento adopta como referencia visual el informe Eva 2 y se organiza según la rúbrica recibida. Los requisitos particulares de entrega deben confirmarse con el docente.</p>
-<h1>12. PREGUNTAS PARA PREPARAR LA DEFENSA</h1>
-<p class="bullet">• ¿Por qué son distintos existencias e inventario? Existencias consulta cantidades registradas; inventario físico cuenta y compara con esas cantidades para gestionar diferencias.</p>
-<p class="bullet">• ¿Cómo se prioriza la salida? FEFO busca usar primero los lotes elegibles con vencimiento más cercano y excluye vencidos; se debe mostrar con datos de prueba.</p>
-<p class="bullet">• ¿Cómo se rastrea una pérdida? Mediante el ajuste justificado y el movimiento asociado, consultables según el flujo y permisos.</p>
-<p class="bullet">• ¿Qué evidencia existe de seguridad? Controles de acceso, validaciones y resultados ZAP de alcance limitado; las alertas pendientes no permiten declarar ausencia de vulnerabilidades.</p>
-<p class="bullet">• ¿Qué demuestra la prueba de carga? El comportamiento de un escenario local concreto, no la capacidad de producción.</p>
-<h1>13. CONCLUSIONES</h1>
-<p>La solución reúne procesos relevantes para la simulación de farmacia y dispone de evidencia automatizada y documentación de soporte. Los resultados existentes sustentan una evaluación de los casos ejecutados, con límites claros para seguridad, rendimiento y cobertura integral. La siguiente etapa es completar la validación con usuarios, registrar discrepancias y ejecutar las mejoras priorizadas.</p>
-<h1>REFERENCIAS</h1>
-<p class="bullet">• Repositorio CESFAM, revisión eade3bb: README.md, farmacia-app/README.md y farmacia-app/RESULTADOS-DE-PRUEBAS.md.</p>
-<p class="bullet">• Informe Proyecto Integrado CESFAM Eva 1.docx y Eva2_Proyectointegrado.pdf: antecedentes académicos y funcionales disponibles en el repositorio.</p>
-<p class="bullet">• Rúbrica de evaluación 3.1 entregada por el usuario, 27 de noviembre de 2026.</p></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe 3 de proyecto</title><style>@page{size:letter;margin:36mm 17mm 17mm}body{font-family:"Times New Roman",Times,serif;color:#000;font-size:11pt;line-height:1.5;text-align:justify}h1{font-size:14pt;color:#000;margin:16pt 0 9pt;text-align:center;break-after:avoid}h2{font-size:11.5pt;font-weight:bold;margin:12pt 0 6pt;break-after:avoid}.cover{text-align:center}.cover h1{font-size:20pt;margin:55pt 0 28pt}.cover h2{font-size:20pt;margin:0 0 25pt}.cover .subtitle{font-size:14pt}.cover .details{text-align:left;margin-top:115pt}.cover .details p{margin:0 0 6pt}.pagebreak{break-after:page}.index p{margin:0 0 5pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}figure img{width:100%;max-width:165mm;height:auto}figcaption{font-size:10pt;font-style:italic}</style></head><body><section class="cover"><h1>INFORME N°3</h1><h2>SISTEMA DE FARMACIA ASISTENCIAL CESFAM</h2><p class="subtitle">Sistema de simulación de farmacia CESFAM · Proyecto Integrado</p><div class="details"><p>NOMBRES:</p><p>     MÁXIMO AGUSTO ALDEA GARRIDO.</p><p>     GABRIEL IGNACIO MARTEL CÁRCAMO.</p><p>CARRERA: INGENIERÍA EN CIBERSEGURIDAD.</p><p>ASIGNATURA: PROYECTO INTEGRADO.</p><p>DOCENTE: ROBERTO ALEXIS ALVEAL ORTEGA.</p><p>FECHA: 27 DE NOVIEMBRE DE 2026.</p><p>Datos académicos según Eva 2; confirmar antes de entregar.</p></div></section><div class="pagebreak"></div><section class="index"><h1>Índice</h1><p>1. Introducción</p><p>2. Resumen ejecutivo</p><p>3. Planificación del proyecto</p><p>4. Arquitectura de la solución</p><p>5. Diseño e interfaces</p><p>6. Diseño de la base de datos</p><p>7. Seguridad</p><p>8. Plan de pruebas y resultados</p><p>9. Comparación, validación y recomendaciones</p><p>10. Conclusiones</p><p>11. Referencias</p><p>12. Anexos</p></section><div class="pagebreak"></div><h1>1. INTRODUCCIÓN</h1>
+<p>Este informe presenta la tercera etapa del proyecto Sistema de Farmacia Asistencial CESFAM. Toma como base el informe Eva 2, que definió planificación, arquitectura 4+1, prototipos, datos, seguridad y pruebas, y lo actualiza con la implementación y las evidencias disponibles en el repositorio. La aplicación tiene finalidad académica y utiliza datos ficticios.</p>
+<p>Objetivo general: implementar y evaluar una solución web que apoye la gestión simulada del inventario por lotes y la atención de farmacia. Objetivos específicos: mantener productos y lotes; registrar recepción, inventario y dispensación; reforzar trazabilidad y separación de roles; y comprobar los flujos mediante pruebas documentadas.</p>
+<p>Criterio de lectura: diseño de Eva 2, funcionalidad observada y resultado de pruebas son fuentes diferentes. Los resultados históricos conservan fecha y alcance; este informe no afirma una ejecución nueva ni entrega una calificación anticipada.</p>
+<h1>2. RESUMEN EJECUTIVO</h1>
+<p>La solución implementada reúne datos maestros, operaciones y reportes. Destacan FEFO y exclusión de vencidos, registro de recetas y cuotas, inventario físico separado de la consulta de existencias, pérdida justificada, carro de paro abastecido desde stock general, unidosis, controlados y auditoría. El comprobante es simulado, sin precios, y prepara dos copias.</p>
+<p>La evidencia registrada incluye 192 pruebas y 1.625 aserciones SQLite al 26 de noviembre, subconjuntos MySQL, un ensayo local de carga y análisis ZAP limitado. La aceptación funcional integral, la compatibilidad de navegadores y la evaluación de seguridad completa permanecen pendientes.</p>
+<h1>3. PLANIFICACIÓN DEL PROYECTO</h1>
+<h2>3.1 Metodología y alcance heredado de Eva 2</h2>
+<p>Eva 2 organiza el trabajo por historias de usuario, sprints y prioridades MoSCoW. La versión actual conserva ese mapa y añade correcciones surgidas del diálogo con el cliente. La prioridad debe responder al riesgo de datos y de atención: autenticación, permisos, existencias por lote, dispensación y controlados preceden a mejoras cosméticas.</p>
+<h2>3.2 Historias y avance</h2>
+<p class="bullet">• HU-01: usuarios, roles y vistas. Implementación con autenticación, roles, permisos, bloqueo y auditoría; faltan pruebas integrales de compatibilidad.</p>
+<p class="bullet">• HU-02: productos, categorías y ubicaciones. Catálogo con SKU, código de barras, familias y desactivación que conserva historial.</p>
+<p class="bullet">• HU-03: inventario por lotes y FEFO. Consulta de stock elegible y movimientos; se añadió inventario físico con control de diferencias.</p>
+<p class="bullet">• HU-04: recepción de remesas. Registro por guía y lote con observación ante diferencias; aceptación funcional pendiente.</p>
+<p class="bullet">• HU-05: pedidos. Propuesta y orden; fórmula y plantilla siguen sujetas a validación.</p>
+<p class="bullet">• HU-06: alertas de stock y vencimiento. Existen umbrales y revisión por establecimiento; verificar programación en el entorno.</p>
+<p class="bullet">• HU-07: mostrador. Paciente, receta, cuota y entrega con comprobante simulado; no hay proveedor tributario.</p>
+<p class="bullet">• HU-08 y HU-09: controlados y entrega a tercero. Separación de autorización, libro y respaldo de tercero; verificar condiciones y almacenamiento por caso.</p>
+<p class="bullet">• HU-10: carro de paro y unidosis. Traslado FEFO desde stock general, alertas por grupo y vencimiento por lote, con restricciones de controlados.</p>
+<p class="bullet">• HU-11 y HU-12: dashboard, historiales y reportes. Hay consultas y exportaciones; falta medir actualización temporal y volúmenes grandes.</p>
+<h2>3.3 Dependencias y prioridades</h2>
+<p>La secuencia técnica es datos maestros y permisos, seguida de lotes y movimientos, recepción y dispensación, autorización de controlados y, finalmente, reportes y validación transversal. La trazabilidad depende de preservar el origen del movimiento; los datos antiguos no deben reconstruirse sin evidencia.</p>
+<h1>4. ARQUITECTURA DE LA SOLUCIÓN</h1>
+<h2>4.1 Modelo 4 + 1</h2>
+<p>Vista lógica: productos, lotes y existencias sostienen recepción y dispensación; pacientes, recetas, cuotas y autorizaciones representan la atención; movimientos y auditoría conservan evidencia. El detalle técnico se encuentra en las migraciones, ya que parte de la nomenclatura difiere del MER de Eva 2.</p>
+<p>Vista de desarrollo: Laravel organiza rutas, middleware, controladores, servicios, modelos y vistas Blade. El frontend utiliza recursos compilados con Vite; hay consultas y validaciones que también residen en controladores.</p>
+<p>Vista de procesos: una solicitud autenticada atraviesa controles de rol y permiso; en operaciones críticas el servicio valida reglas, bloquea registros y confirma la transacción con sus movimientos. Una validación de interfaz no reemplaza las reglas en servidor.</p>
+<p>Vista física: el repositorio documenta Docker para desarrollo y una demostración en AWS con EC2, RDS y S3. La configuración y disponibilidad deben verificarse en cada entorno; el Compose local no es una receta de producción.</p>
+<p>Vista de escenarios: un técnico recibe lotes, un usuario autorizado registra una receta, se verifica la cuota y FEFO y se entrega; si corresponde controlado, otro químico revisa antes de completar la operación. Los movimientos permiten consultar el recorrido.</p>
+<h2>4.2 Tecnologías y herramientas</h2>
+<p>Se emplean Laravel 13, PHP con requisito ^8.3, MySQL, Blade, Alpine.js y Vite. PHPUnit y SQLite se usan en la suite aislada, con verificaciones concretas sobre MySQL. El proyecto documenta k6 y OWASP ZAP para ensayos acotados. Las herramientas propuestas en Eva 2 no deben confundirse con una ejecución efectiva.</p>
+<h1>5. DISEÑO E INTERFACES</h1>
+<h2>5.1 Del prototipo a la implementación</h2>
+<p>Eva 2 presentó prototipos y un mapa de navegación. La aplicación actual organiza catálogo, operaciones y reportes según el perfil. Las capturas siguientes corresponden a la aplicación ejecutada en una instalación aislada con datos ficticios; son ejemplos visuales, no un certificado de cumplimiento de todos los procesos.</p>
+<figure><img src="capturas/03-productos.png"><figcaption>Figura 1. Catálogo de productos implementado.</figcaption></figure>
+<figure><img src="capturas/05-existencias.png"><figcaption>Figura 2. Consulta de existencias por producto y lote.</figcaption></figure>
+<figure><img src="capturas/13-paciente.png"><figcaption>Figura 3. Ficha y receta con información ficticia.</figcaption></figure>
+<h2>5.2 Cambios respecto del diseño</h2>
+<p>Se distinguen la consulta de existencias y el conteo físico con ajuste, se incorporan SKU y precio inicial referencial, se conservan familias históricas y se emplean las tres familias acordadas. La receta admite corrección antes de una dispensación; el comprobante prepara dos copias sin precios. El carro se abastece desde inventario general y registra lotes.</p>
+<h2>5.3 Consistencia y aceptación</h2>
+<p>La navegación presenta funciones de acuerdo con rol y permiso. Se revisaron capturas para documentar el uso; no se dispone de una evaluación completa de accesibilidad, usabilidad y compatibilidad con Chrome, Edge y Firefox. Una pauta de aceptación con el docente debe cubrir estos puntos.</p>
+<h1>6. DISEÑO DE LA BASE DE DATOS</h1>
+<h2>6.1 Entidades y relaciones</h2>
+<p>El modelo comprende usuarios, roles, permisos y auditoría; categorías, productos, lotes, establecimientos, existencias y movimientos; pacientes, programas, cuotas, recetas y dispensaciones; y registros de controlados, carro y unidosis. El detalle por lote vincula movimientos con la disponibilidad utilizada.</p>
+<h2>6.2 Integridad y evolución</h2>
+<p>Las migraciones documentan la evolución de tablas, claves e índices. Entre los cambios posteriores a Eva 2 están el detalle prescrito, SKU y estado, familias iniciales, inventario físico, pérdidas justificadas y trazabilidad del carro. El diseño evita asumir que los datos históricos se enriquecen automáticamente.</p>
+<p>El libro de controlados usa disparadores que impiden modificar o eliminar asientos cuando están instalados con los privilegios necesarios. Existe un índice de vencimiento y se documentan índices de auditoría; queda por medir la eficiencia de consultas con volúmenes representativos.</p>
+<h2>6.3 Datos estructurados y archivos</h2>
+<p>Los datos operacionales se conservan en la base. Los respaldos de entrega a terceros pueden alojarse en disco local o S3; cada registro conserva su disco. Cambiar el destino por defecto no migra archivos previos. Se requiere respaldar y ensayar la recuperación de base y objetos de manera coordinada.</p>
+<h1>7. SEGURIDAD</h1>
+<h2>7.1 Autenticación y autorización</h2>
+<p>La aplicación aplica middleware de autenticación, usuario activo, rol y permiso. Registra intentos y bloquea la cuenta 15 minutos tras cinco fallos; la sesión tiene un límite de inactividad. Las operaciones críticas se validan en servidor y ciertas autorizaciones exigen un químico distinto del solicitante.</p>
+<h2>7.2 Protección y auditoría</h2>
+<p>Se registran acciones y contexto disponible; el dato de IP detrás de un proxy depende de una configuración confiable. Se aplican defensas de navegador y CSRF, con prueba explícita en login y cierre de sesión. La CSP conserva excepciones de compatibilidad que deben revisarse.</p>
+<h2>7.3 Amenazas y límites</h2>
+<p>Entre los riesgos están privilegios indebidos, stock inconsistente por concurrencia, errores de lotes, exposición de credenciales y accesos a archivos. El análisis ZAP fue acotado; sus alertas son hallazgos automáticos que deben revisarse. No es posible concluir ausencia de vulnerabilidades ni cumplimiento regulatorio completo.</p>
+<h1>8. PLAN DE PRUEBAS Y RESULTADOS</h1>
+<h2>8.1 Protocolo</h2>
+<p>Cada caso debe identificar versión, entorno, precondiciones, datos ficticios, rol, pasos, resultado esperado, resultado observado, evidencia y estado. La propuesta de Eva 2 contempla pruebas unitarias, integrales, calidad y aceptación; la ejecución registrada no cubre todos los escenarios posibles.</p>
+<h2>8.2 Cobertura CP-01 a CP-20</h2>
+<p class="bullet">• CP-01 a CP-03: permisos, bloqueo y menús. Hay pruebas de acceso y de bloqueo; la compatibilidad de vistas permanece parcial.</p>
+<p class="bullet">• CP-04 a CP-06: recepción, pedidos y alertas. Existen pruebas funcionales; la fórmula de pedidos es provisional y la ejecución programada de alertas requiere comprobación.</p>
+<p class="bullet">• CP-07 a CP-10: dispensación, controlados, terceros y carro/unidosis. Hay pruebas y ejemplos aislados; el comprobante es simulado y no cubre proveedor electrónico.</p>
+<p class="bullet">• CP-11 y CP-12: dashboard y reportes. Se verifican indicadores y exportaciones, pero faltan mediciones de actualización y volumen grande.</p>
+<p class="bullet">• CP-13 a CP-16: rendimiento, pasos/usabilidad, navegadores y API de boleta. Existe un ensayo local de carga; usabilidad y navegadores no están completos y no existe la API de proveedor.</p>
+<p class="bullet">• CP-17 a CP-20: CSRF, seguridad, catálogo y FEFO. Se documentan pruebas parciales, análisis ZAP limitado y pruebas funcionales de catálogo e inventario; repetir FEFO en el entorno de presentación.</p>
+<h2>8.3 Ejecución documentada</h2>
+<p>El 26 de noviembre de 2026 se registraron 192 pruebas y 1.625 aserciones en SQLite. En MySQL aislado se registraron 32 pruebas y 305 aserciones de carro, pérdidas y kardex, y 27 pruebas y 217 aserciones de recetas y dispensación. Se verificaron dos escenarios puntuales de concurrencia; no constituyen pruebas de estrés completas.</p>
+<p>En un ensayo k6 local del 16 de noviembre: 20 sesiones de una misma cuenta, 60 segundos, 4.425 solicitudes, cero errores HTTP, 877 entregas y p95 de 124,4 ms. Es un escenario específico, sin latencia de AWS y sin representar 20 personas distintas.</p>
+<p>El análisis activo ZAP de una ruta autenticada reportó 39 alertas automáticas: 6 medias, 13 bajas y 20 informativas; ninguna alta en ese alcance. Deben reproducirse y clasificarse. El usuario comunicó que la impresión doble funcionó en una impresora real; no se registraron modelo, navegador ni sistema operativo.</p>
+<h2>8.4 Matriz detallada de pruebas de Eva 2</h2>
+<p class="bullet">• CP-01 — Acceso: esperado, impedir acceso del vendedor a controlados y registrar el evento; evidencia, Hu01AccessTest y AuditoriaTest. Estado: probado en aplicación para los escenarios de esas pruebas.</p>
+<p class="bullet">• CP-02 — Bloqueo: esperado, bloquear tras cinco intentos fallidos; evidencia, Hu01AccessTest. Estado: probado en aplicación.</p>
+<p class="bullet">• CP-03 — Vistas por rol: esperado, mostrar opciones del perfil; evidencia, Hu01AccessTest y recorrido ZAP autenticado. Estado: parcial; falta compatibilidad completa.</p>
+<p class="bullet">• CP-04 — Remesa: esperado, validar guía, diferencias y actualización de stock; evidencia, Hu04RemesasTest. Estado: probado en aplicación; aceptación funcional pendiente.</p>
+<p class="bullet">• CP-05 — Pedido: esperado, propuesta editable, orden e historial; evidencia, Hu05Hu06ReposicionTest. Estado: parcial; fórmula y plantilla provisionales.</p>
+<p class="bullet">• CP-06 — Alertas: esperado, identificar stock bajo y vencimientos; evidencia, Hu05Hu06ReposicionTest y revisión manual documentada. Estado: parcial; ejecución automática pendiente de comprobación.</p>
+<p class="bullet">• CP-07 — Mostrador: esperado, cuota, FEFO, descuento y comprobante; evidencia, Hu07DispensacionServiceTest y Hu07MostradorTest. Estado: parcial en demo; comprobante simulado.</p>
+<p class="bullet">• CP-08 — Autorización: esperado, impedir que un químico autorice su propio registro; evidencia, Hu08ServiciosTest. Estado: probado en aplicación.</p>
+<p class="bullet">• CP-09 — Terceros: esperado, registrar tercero y respaldo requerido; evidencia, Hu08Hu09RevisionTest y carga/descarga ficticia en S3. Estado: parcialmente probado en demo.</p>
+<p class="bullet">• CP-10 — Carro y unidosis: esperado, alertas, descuento y rótulo; evidencia, Hu10ServiciosTest, Hu10RutasTest y CarrosSeparadosTest. Estado: probado en aplicación para casos cubiertos.</p>
+<p class="bullet">• CP-11 — Dashboard: esperado, indicadores y actualización en un minuto o menos; evidencia, Hu11Hu12FlujosTest para indicadores. Estado: parcial; falta medición temporal.</p>
+<p class="bullet">• CP-12 — Reportes: esperado, filtros y exportación con volumen razonable; evidencia, Hu11Hu12FlujosTest y apertura de PDF/Excel de muestra en AWS. Estado: parcial; falta medir gran volumen.</p>
+<p class="bullet">• CP-13 — Rendimiento: esperado, p95 inferior a 3.000 ms con 20 usuarios; evidencia, k6 local con 20 sesiones de una cuenta, p95 124,4 ms. Estado: aprobado solo para ese ensayo local.</p>
+<p class="bullet">• CP-14 — Usabilidad: esperado, atención en cinco pasos o menos y adaptación a PC/tablet; evidencia, flujos automatizados sin medición completa. Estado: pendiente.</p>
+<p class="bullet">• CP-15 — Navegadores: esperado, compatibilidad Chrome, Edge y Firefox; evidencia, comprobación puntual en Chromium. Estado: no ejecutado integralmente.</p>
+<p class="bullet">• CP-16 — API de boleta: esperado, éxito, timeout y reintento del proveedor; evidencia, prueba del comprobante simulado. Estado: no cumple literalmente porque no hay API.</p>
+<p class="bullet">• CP-17 — CSRF: esperado, rechazar formularios sin token; evidencia, ProteccionCsrfTest y comprobación HTTP aislada. Estado: probado en login y cierre, no en cada formulario.</p>
+<p class="bullet">• CP-18 — ZAP: esperado, sin hallazgos altos ni críticos; evidencia, análisis de una ruta sin alertas altas en ese alcance. Estado: parcial; no acredita toda la aplicación.</p>
+<p class="bullet">• CP-19 — Catálogo: esperado, datos obligatorios y código único; evidencia, Hu02CatalogoTest. Estado: probado en aplicación para casos incluidos.</p>
+<p class="bullet">• CP-20 — FEFO: esperado, priorizar lotes vigentes y bloquear vencidos; evidencia, Hu03InventarioServiceTest y revisión anterior en MySQL. Estado: probado en aplicación; repetir en destino.</p>
+<h1>9. COMPARACIÓN, VALIDACIÓN Y RECOMENDACIONES</h1>
+<h2>9.1 Esperado frente a observado</h2>
+<p class="bullet">• FEFO y exclusión de vencidos: se espera escoger el lote vigente más próximo; existen reglas y pruebas de inventario. Pendiente: repetir un escenario visible en el entorno final.</p>
+<p class="bullet">• Receta y autorización: se espera impedir entregas sin cumplir sus condiciones y proteger la separación de funciones; existen pruebas de recetas, controlados y concurrencia puntual. Pendiente: aceptación integral con usuarios.</p>
+<p class="bullet">• Seguridad: se esperaba explorar riesgos; ZAP produjo alertas medias y bajas en una ruta limitada. No corresponde concluir que toda la aplicación está libre de vulnerabilidades.</p>
+<p class="bullet">• Proveedor de boleta: Eva 2 contempló una API; el sistema emite un comprobante simulado. Es una diferencia explícita frente al caso original CP-16.</p>
+<p class="bullet">• Compatibilidad: se esperaba Chrome, Edge y Firefox; solo se documenta una comprobación acotada con Chromium. El caso no se considera ejecutado integralmente.</p>
+<h2>9.2 Acciones priorizadas</h2>
+<p class="bullet">• Alta: ejecutar con el docente los recorridos de receta, FEFO, vencidos, pérdida justificada, carro y comprobante; registrar discrepancias y responsables.</p>
+<p class="bullet">• Alta: revisar cada alerta de seguridad, repetir el análisis en un entorno aislado y actualizar dependencias mediante un cambio probado.</p>
+<p class="bullet">• Media: repetir pruebas MySQL y ampliar concurrencia, fechas límite y cantidad insuficiente con datos controlados.</p>
+<p class="bullet">• Media: medir índices, exportaciones y carga en infraestructura representativa; registrar configuración y resultados.</p>
+<p class="bullet">• Media: comprobar impresión y navegadores de presentación, y ensayar una restauración con base y archivos.</p>
+<h1>10. CONCLUSIONES</h1>
+<p>El proyecto avanzó desde una definición de arquitectura y prototipos hacia una implementación académica con módulos, trazabilidad por lote y evidencias de pruebas. Las verificaciones documentadas respaldan los escenarios ejecutados y muestran diferencias y límites concretos. La entrega responsable requiere cerrar la aceptación funcional, revisar hallazgos de seguridad y repetir mediciones en el entorno final.</p>
+<h1>11. REFERENCIAS</h1>
+<p class="bullet">• Eva2_Proyectointegrado.pdf: informe de evaluación 2, planificación, modelo 4+1, prototipos y plan CP-01 a CP-20.</p>
+<p class="bullet">• Repositorio CESFAM, commit base eade3bb: README.md, farmacia-app/README.md, rutas, servicios y migraciones.</p>
+<p class="bullet">• farmacia-app/RESULTADOS-DE-PRUEBAS.md y GUIA PRUEBAS ZAP Y CARGA.md: evidencias, procedimientos y límites.</p>
+<p class="bullet">• Rúbrica proporcionada para la evaluación 3: interfaces, datos, seguridad, entorno, pruebas, análisis y presentación.</p>
+<h1>12. ANEXOS</h1>
+<h2>12.1 Rúbrica y trazabilidad</h2>
+<p>Interfaces y lineamientos: sección 5 y manual visual. Base de datos y normalización: sección 6 y migraciones, con optimización integral pendiente de medición. Seguridad y colaboración: sección 7 e historial del repositorio; las contribuciones individuales deben respaldarse con registros del equipo. Entorno e implementación: sección 4 y documentación técnica. Plan, ejecución, comparación y recomendaciones: secciones 8 y 9.</p>
+<p>La respuesta a preguntas del profesor corresponde a la defensa oral y no puede acreditarse por escrito. La presentación usa Eva 2 como referencia; confirmar los requisitos específicos con el docente.</p>
+<h2>12.2 Preguntas para la defensa</h2>
+<p class="bullet">• ¿Qué diferencia hay entre existencias e inventario físico? La primera vista consulta cantidades registradas; la segunda registra conteos, compara y gestiona diferencias.</p>
+<p class="bullet">• ¿Qué es FEFO? Una prioridad por vencimiento para lotes elegibles; en la implementación consultada se excluyen fechas anteriores al día actual.</p>
+<p class="bullet">• ¿Qué ocurre con un controlado? Se sigue el flujo de autorización aplicable por otro químico y se conserva el libro de movimientos.</p>
+<p class="bullet">• ¿Qué prueba el ensayo de carga? Solo el comportamiento del escenario local descrito; no permite extrapolar capacidad de AWS.</p>
+<p class="bullet">• ¿Se emite boleta tributaria? No; se genera un comprobante simulado sin precios y con dos copias.</p></body></html>
