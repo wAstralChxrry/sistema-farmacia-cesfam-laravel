@@ -1,0 +1,92 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe final de proyecto</title><style>@page{size:A4;margin:19mm 20mm 20mm}body{font-family:Arial,sans-serif;color:#202b34;font-size:10.5pt;line-height:1.48}h1{font-size:16pt;color:#17456b;margin:20pt 0 8pt;break-after:avoid}h2{font-size:12pt;color:#255a7c;margin:14pt 0 6pt;break-after:avoid}.title{font-size:27pt;margin-top:55pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}img{width:100%;max-width:165mm;height:auto;border:1px solid #dbe3e9}figcaption{font-size:9pt;color:#526579;font-style:italic}.pagebreak{break-after:page}</style></head><body><h1 class="title">Informe final de proyecto</h1><p>Sistema de simulación de farmacia CESFAM · Proyecto Integrado</p>
+<p>Fecha: 27 de noviembre de 2026</p>
+<p>Versión de referencia: eade3bb</p>
+<p>Carrera: Ingeniería en Ciberseguridad</p>
+<p>Estudiantes: Máximo Agusto Aldea Garrido y Gabriel Ignacio Martel Cárcamo</p>
+<p>Docente: Roberto Alexis Alveal Ortega</p>
+<p>Datos académicos según el informe Eva 1 disponible; confirmar antes de entregar.</p>
+<p>Documento preparado el 27 de noviembre de 2026 a partir del repositorio CESFAM, revisión eade3bb. Las capturas corresponden a una instalación aislada con datos ficticios.</p>
+<div class="pagebreak"></div>
+<h1>Resumen ejecutivo</h1>
+<p>El proyecto desarrolla una aplicación web para simular procesos de farmacia asistencial en un CESFAM. Su alcance comprende administración de productos y lotes, recepción, existencias, inventario físico, recetas, dispensación, carros de paro, unidosis, alertas, reportes y auditoría. El presente informe contrasta la implementación y las evidencias existentes con la rúbrica proporcionada.</p>
+<p>La documentación de pruebas registra resultados favorables en automatización y escenarios específicos. También identifica límites: las pruebas de carga y seguridad no cubren toda la aplicación, y la aceptación final de los procesos corresponde a los usuarios y al docente.</p>
+<h1>1. Introducción y contexto</h1>
+<p>La gestión de medicamentos requiere conocer existencias y vencimientos, registrar las operaciones realizadas y mantener trazabilidad de lotes. El proyecto plantea una simulación académica que reúne esas tareas en una aplicación con perfiles y controles. El sistema no acredita una integración con sistemas sanitarios reales ni reemplaza una evaluación de cumplimiento normativo.</p>
+<h1>2. Objetivos</h1>
+<h2>Objetivo general</h2>
+<p>Desarrollar y evaluar una solución web de simulación que apoye el control de productos farmacéuticos y la atención de pacientes en un CESFAM.</p>
+<h2>Objetivos específicos</h2>
+<p class="bullet">• Organizar el catálogo y separar la consulta de existencias del inventario físico.</p>
+<p class="bullet">• Registrar movimientos por producto y lote para apoyar FEFO y trazabilidad.</p>
+<p class="bullet">• Facilitar el registro de recetas, dispensación y autorización de operaciones sujetas a control.</p>
+<p class="bullet">• Proporcionar reportes, alertas y auditoría para supervisar el proceso.</p>
+<p class="bullet">• Documentar instalación, uso y evidencias de pruebas para facilitar mantenimiento y evaluación.</p>
+<h1>3. Alcance y usuarios</h1>
+<p>La solución contempla administrador, vendedor, técnico en farmacia y químico farmacéutico. Las funciones disponibles dependen del perfil. Los pacientes y operaciones mostrados en las capturas de este informe son ficticios y provienen de una instalación aislada.</p>
+<p>Dentro del alcance están el catálogo, entradas, salidas, lotes, consultas, conteos, recetas y reportes. La integración con sistemas externos de salud y la emisión tributaria real no están acreditadas por la evidencia revisada.</p>
+<h1>4. Interfaces y necesidades del negocio</h1>
+<p>Las vistas agrupan datos maestros, operaciones y reportes. El catálogo permite administrar productos; existencias consulta cantidades; inventario físico permite contar y analizar diferencias. Las recetas y dispensaciones relacionan paciente, producto y lote. Carro de paro y unidosis atienden procesos específicos de la simulación.</p>
+<p>La consistencia se observa en la navegación y en formularios de la aplicación. La cobertura completa y la facilidad de uso deben contrastarse con una pauta de aceptación ejecutada por usuarios; no se asigna automáticamente un nivel de la rúbrica.</p>
+<figure><img src="capturas/03-productos.png"><figcaption>Figura 1. Catálogo de productos de la aplicación.</figcaption></figure>
+<figure><img src="capturas/05-existencias.png"><figcaption>Figura 2. Consulta de existencias.</figcaption></figure>
+<figure><img src="capturas/13-paciente.png"><figcaption>Figura 3. Ficha y receta en la instalación de demostración.</figcaption></figure>
+<h1>5. Diseño técnico y base de datos</h1>
+<p>La aplicación usa Laravel 13, PHP 8.4, Blade, Alpine.js y Vite. El proyecto describe MySQL 8.4, contenedores Docker y servicios AWS para su entorno de demostración. La arquitectura separa interfaz, reglas de aplicación y persistencia; se debe verificar cada configuración en el entorno utilizado.</p>
+<p>Las entidades incluyen productos, familias, lotes, existencias, pacientes, recetas, entregas, movimientos, usuarios, roles y auditoría. Sus relaciones permiten mantener detalle por lote y asociar las operaciones con quien las realiza.</p>
+<p>El uso de entidades relacionadas reduce duplicación de datos maestros. Las migraciones y consultas constituyen la evidencia técnica para revisar claves, índices y normalización. No se dispone de un análisis integral de planes de ejecución o carga representativa que permita afirmar una optimización avanzada de toda la base.</p>
+<h1>6. Seguridad y colaboración</h1>
+<p>El sistema utiliza autenticación, permisos por rol, validaciones y revisión independiente para determinadas operaciones. La auditoría permite investigar eventos, con la salvedad de que la IP del visitante depende de la configuración segura del proxy. La ausencia total de vulnerabilidades no se puede inferir de estas medidas.</p>
+<p>El repositorio contiene código, documentación y un historial de cambios que facilita la revisión y continuidad del trabajo. La distribución efectiva de responsabilidades y participación individual debe respaldarse con los registros del equipo; este informe no atribuye contribuciones sin evidencia.</p>
+<h1>7. Entorno e implementación</h1>
+<p>La instalación debe seguir README.md y farmacia-app/README.md: preparar las variables del entorno, dependencias, servicios y base de datos; ejecutar migraciones y compilar recursos; finalmente comprobar acceso y módulos por perfil. Las credenciales deben mantenerse fuera del repositorio.</p>
+<p>Para repetir una demostración, utilizar una base aislada y cargar únicamente datos de prueba. Antes de cambios en entornos compartidos se requiere verificar el destino y disponer de respaldo recuperable. La documentación técnica adjunta amplía estas precauciones y orienta a los archivos fuente.</p>
+<h1>8. Plan y protocolo de pruebas</h1>
+<p>Una ejecución reproducible debe identificar versión, entorno, datos iniciales, rol, pasos, resultado esperado, resultado observado, evidencia, estado e incidencias. Los casos siguientes representan el alcance recomendado; no se afirma que todos hayan sido ejecutados durante la preparación de este informe.</p>
+<p class="bullet">• Acceso: ingresar con credenciales válidas e inválidas y comprobar restricciones de cada rol.</p>
+<p class="bullet">• Maestros y pacientes: crear, editar, desactivar y buscar; probar campos obligatorios y duplicados.</p>
+<p class="bullet">• Stock y lotes: recibir producto, consultar existencia, verificar FEFO con dos vencimientos y excluir lote vencido.</p>
+<p class="bullet">• Inventario: contar, revisar diferencias, justificar pérdida y comprobar el movimiento resultante.</p>
+<p class="bullet">• Receta: registrar y corregir antes de la entrega; probar fecha futura, vencida, cuota y autorización.</p>
+<p class="bullet">• Carro y unidosis: trasladar desde stock general, comprobar cantidades y lote, revisar alertas y restricciones.</p>
+<p class="bullet">• Reportes y comprobante: comparar kardex con operaciones, comprobar auditoría e imprimir dos copias sin precios.</p>
+<p class="bullet">• Bordes y carga: agotar stock, duplicar solicitudes concurrentes y medir respuesta con carga representativa, registrando límites del entorno.</p>
+<h1>9. Resultados documentados y comparación</h1>
+<p>La siguiente comparación usa los resultados históricos consignados en farmacia-app/RESULTADOS-DE-PRUEBAS.md y la confirmación de impresión proporcionada por el usuario. No representa una nueva ejecución en esta fecha.</p>
+<h2>Automatización funcional</h2>
+<p>Esperado: las pruebas definidas finalizan correctamente. Observado: se registran 192 pruebas y 1.625 aserciones en SQLite al 26 de noviembre de 2026; también se documentan subconjuntos MySQL y cinco pruebas JavaScript. Límite: no demuestra cobertura del 100 % de escenarios.</p>
+<h2>Receta, carro y pérdidas con MySQL</h2>
+<p>Esperado: ejecutar los escenarios seleccionados en el motor usado por el proyecto. Observado: se informan 27 pruebas y 217 aserciones para recetas, y 32 pruebas y 305 aserciones para carro, pérdidas y kardex. Límite: son subconjuntos y no sustituyen una ejecución integral en el entorno de presentación.</p>
+<h2>Carga local</h2>
+<p>Esperado: observar comportamiento bajo una carga definida. Observado: el registro informa 20 sesiones durante 60 segundos, 4.425 solicitudes, cero errores y p95 de 124,4 ms en un escenario local. Límite: no permite extrapolar capacidad a AWS ni a usuarios reales.</p>
+<h2>Seguridad ZAP</h2>
+<p>Esperado: identificar hallazgos para revisión. Observado: el análisis activo limitado de una ruta reportó 39 alertas, de ellas 6 medias, 13 bajas y 20 informativas; ninguna alta en ese alcance. Discrepancia: existen alertas que requieren clasificación y corrección o justificación. No es un análisis completo de seguridad.</p>
+<h2>Impresión de comprobante</h2>
+<p>Esperado: dos copias sin precios en una impresora. Observado: el usuario confirmó que las dos copias funcionaron en una impresora real. Límite: no se registraron aquí modelo, navegador, fecha de protocolo ni evidencia visual del papel.</p>
+<h1>10. Recomendaciones de mejora</h1>
+<p class="bullet">• Prioridad alta: revisar una por una las alertas ZAP, reproducirlas, corregir o justificar su clasificación y repetir el análisis en un entorno aislado.</p>
+<p class="bullet">• Prioridad alta: ejecutar con el docente una pauta de aceptación de receta, FEFO, lote vencido, pérdida justificada y transferencia al carro; conservar capturas y resultados esperados y observados.</p>
+<p class="bullet">• Prioridad media: repetir pruebas con MySQL y añadir concurrencia y escenarios de borde donde la cobertura sea insuficiente; conservar versión y datos iniciales.</p>
+<p class="bullet">• Prioridad media: medir consultas e índices con un volumen representativo antes de proponer cambios de optimización.</p>
+<p class="bullet">• Prioridad media: probar la impresión y navegación en los dispositivos reales de presentación y registrar las configuraciones.</p>
+<p class="bullet">• Prioridad continua: documentar decisiones del equipo, actualizar instrucciones de instalación y revisar respaldo y recuperación.</p>
+<h1>11. Matriz de trazabilidad frente a la rúbrica</h1>
+<p class="bullet">• 3.1.1.1 y 3.1.1.2 — Interfaces y lineamientos: secciones 4 y manual visual; pendiente validación integral de usabilidad y cobertura con usuarios.</p>
+<p class="bullet">• Estructura de base de datos y optimización — sección 5 y migraciones; pendiente medición exhaustiva de índices y rendimiento.</p>
+<p class="bullet">• 3.1.3.5 y 3.1.3.6 — Seguridad y colaboración: sección 6, historial del repositorio y resultados de seguridad; pendientes revisión de alertas y respaldo de aportes individuales.</p>
+<p class="bullet">• 3.1.4.7 y 3.1.4.8 — Entorno e implementación: sección 7, README y documentación técnica adjunta; verificar reproducción en un equipo limpio.</p>
+<p class="bullet">• 3.1.5.9, 3.1.5.10 y 3.1.5.11 — Plan, ejecución y validación: secciones 8 y 9; completar casos pendientes con protocolo y evidencias.</p>
+<p class="bullet">• 3.1.6.12 y 3.1.6.13 — Comparación y recomendaciones: secciones 9 y 10, que distinguen resultados documentados, límites y acciones.</p>
+<p class="bullet">• 3.1.6.14 — Respuesta a preguntas: preparar defensa oral con los fundamentos y límites de este informe; el desempeño no puede evaluarse anticipadamente.</p>
+<p class="bullet">• 3.1.6.15 — Informe final: este documento usa una estructura académica basada en el informe Eva 1 disponible y la rúbrica recibida. No se entregó una plantilla formal nueva, por lo que sus requisitos de formato específicos deben confirmarse.</p>
+<h1>12. Preguntas para preparar la defensa</h1>
+<p class="bullet">• ¿Por qué son distintos existencias e inventario? Existencias consulta cantidades registradas; inventario físico cuenta y compara con esas cantidades para gestionar diferencias.</p>
+<p class="bullet">• ¿Cómo se prioriza la salida? FEFO busca usar primero los lotes elegibles con vencimiento más cercano y excluye vencidos; se debe mostrar con datos de prueba.</p>
+<p class="bullet">• ¿Cómo se rastrea una pérdida? Mediante el ajuste justificado y el movimiento asociado, consultables según el flujo y permisos.</p>
+<p class="bullet">• ¿Qué evidencia existe de seguridad? Controles de acceso, validaciones y resultados ZAP de alcance limitado; las alertas pendientes no permiten declarar ausencia de vulnerabilidades.</p>
+<p class="bullet">• ¿Qué demuestra la prueba de carga? El comportamiento de un escenario local concreto, no la capacidad de producción.</p>
+<h1>13. Conclusiones</h1>
+<p>La solución reúne procesos relevantes para la simulación de farmacia y dispone de evidencia automatizada y documentación de soporte. Los resultados existentes sustentan una evaluación de los casos ejecutados, con límites claros para seguridad, rendimiento y cobertura integral. La siguiente etapa es completar la validación con usuarios, registrar discrepancias y ejecutar las mejoras priorizadas.</p>
+<h1>Referencias</h1>
+<p class="bullet">• Repositorio CESFAM, revisión eade3bb: README.md, farmacia-app/README.md y farmacia-app/RESULTADOS-DE-PRUEBAS.md.</p>
+<p class="bullet">• Informe Proyecto Integrado CESFAM Eva 1.docx y Eva2_Proyectointegrado.pdf: antecedentes académicos y funcionales disponibles en el repositorio.</p>
+<p class="bullet">• Rúbrica de evaluación 3.1 entregada por el usuario, 27 de noviembre de 2026.</p></body></html>
