@@ -1,100 +1,95 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Manual de usuario</title><style>@page{size:A4;margin:19mm 20mm 20mm}body{font-family:Arial,sans-serif;color:#202b34;font-size:10.5pt;line-height:1.48}h1{font-size:16pt;color:#17456b;margin:20pt 0 8pt;break-after:avoid}h2{font-size:12pt;color:#255a7c;margin:14pt 0 6pt;break-after:avoid}.title{font-size:27pt;margin-top:55pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}img{width:100%;max-width:165mm;height:auto;border:1px solid #dbe3e9}figcaption{font-size:9pt;color:#526579;font-style:italic}.pagebreak{break-after:page}</style></head><body><h1 class="title">Manual de usuario</h1><p>Sistema de simulación de farmacia CESFAM</p>
-<p>Fecha: 27 de noviembre de 2026</p>
-<p>Versión de referencia: eade3bb</p>
-<p>Documento preparado el 27 de noviembre de 2026 a partir del repositorio CESFAM, revisión eade3bb. Las capturas corresponden a una instalación aislada con datos ficticios.</p>
-<div class="pagebreak"></div>
-<h1>Antes de comenzar</h1>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Manual de usuario</title><style>@page{size:letter;margin:36mm 17mm 17mm}body{font-family:"Times New Roman",Times,serif;color:#000;font-size:11pt;line-height:1.5;text-align:justify}h1{font-size:14pt;color:#000;margin:16pt 0 9pt;text-align:center;break-after:avoid}h2{font-size:11.5pt;font-weight:bold;margin:12pt 0 6pt;break-after:avoid}.cover{text-align:center}.cover h1{font-size:20pt;margin:55pt 0 28pt}.cover h2{font-size:20pt;margin:0 0 25pt}.cover .subtitle{font-size:14pt}.cover .details{text-align:left;margin-top:115pt}.cover .details p{margin:0 0 6pt}.pagebreak{break-after:page}.index p{margin:0 0 5pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}figure img{width:100%;max-width:165mm;height:auto}figcaption{font-size:10pt;font-style:italic}</style></head><body><section class="cover"><h1>MANUAL DE USUARIO</h1><h2>SISTEMA DE FARMACIA ASISTENCIAL CESFAM</h2><p class="subtitle">Sistema de simulación de farmacia CESFAM</p><div class="details"><p>DOCUMENTO: MANUAL DE USUARIO.</p><p>ASIGNATURA: PROYECTO INTEGRADO.</p><p>FECHA: 27 DE NOVIEMBRE DE 2026.</p><p>VERSIÓN DE REFERENCIA: eade3bb.</p></div></section><div class="pagebreak"></div><section class="index"><h1>Índice</h1><p>Antes de comenzar</p><p>1. Ingreso al sistema</p><p>2. Inicio y navegación</p><p>3. Catálogo de productos</p><p>4. Crear un producto</p><p>5. Consultar existencias</p><p>6. Realizar un inventario físico</p><p>7. Revisar alertas</p><p>8. Consultar reportes</p><p>9. Seguir movimientos en kardex</p><p>10. Registrar pedidos</p><p>11. Revisar auditoría</p><p>12. Atención en mostrador</p><p>13. Paciente y receta</p><p>14. Comprobante de entrega</p><p>15. Recepción y remesas</p><p>16. Carro de paro y unidosis</p><p>17. Productos controlados</p><p>18. Autorizaciones</p><p>19. Problemas frecuentes</p></section><div class="pagebreak"></div><h1>ANTES DE COMENZAR</h1>
 <p>Este manual utiliza capturas de una instalación aislada con pacientes y movimientos ficticios. Los botones y módulos pueden variar según el perfil. No use estas capturas como evidencia de datos reales.</p>
 <p>Perfiles: administrador, vendedor, técnico en farmacia y químico farmacéutico. Inicie sesión con la cuenta de demostración entregada por el equipo y no comparta contraseñas en documentos públicos.</p>
-<h1>1. Ingreso al sistema</h1>
+<h1>1. INGRESO AL SISTEMA</h1>
 <p class="bullet">• Abra la dirección de la aplicación en su navegador.</p>
 <p class="bullet">• Ingrese sus credenciales y seleccione el botón de acceso.</p>
 <p class="bullet">• Si no puede entrar, consulte al administrador; no cree una segunda cuenta para resolverlo.</p>
 <figure><img src="capturas/01-acceso.png"><figcaption>Pantalla de acceso.</figcaption></figure>
-<h1>2. Inicio y navegación</h1>
+<h1>2. INICIO Y NAVEGACIÓN</h1>
 <p class="bullet">• Después de ingresar, revise el menú lateral y el resumen disponible para su rol.</p>
 <p class="bullet">• Abra un módulo desde el menú. Si una opción no aparece, puede requerir otro perfil.</p>
 <figure><img src="capturas/02-inicio-admin.png"><figcaption>Vista inicial del perfil administrador.</figcaption></figure>
-<h1>3. Catálogo de productos</h1>
+<h1>3. CATÁLOGO DE PRODUCTOS</h1>
 <p class="bullet">• Abra Productos para buscar y consultar los registros existentes.</p>
 <p class="bullet">• Use Nuevo producto para crear uno. Editar y Desactivar permiten administrar un registro según los permisos disponibles.</p>
 <p class="bullet">• Revise que el producto no exista antes de crearlo; desactivar conserva el historial asociado.</p>
 <figure><img src="capturas/03-productos.png"><figcaption>Listado y acciones del catálogo.</figcaption></figure>
-<h1>4. Crear un producto</h1>
+<h1>4. CREAR UN PRODUCTO</h1>
 <p class="bullet">• Complete los campos obligatorios, seleccione la familia y registre SKU y código de barras cuando corresponda.</p>
 <p class="bullet">• Las familias acordadas son medicamentos, dispositivos médicos e insumos dentales. El precio de compra inicial es referencial.</p>
 <p class="bullet">• Revise los datos y guarde. El producto creado todavía necesita una entrada o lote para tener stock disponible.</p>
 <figure><img src="capturas/04-crear-producto.png"><figcaption>Formulario de producto.</figcaption></figure>
-<h1>5. Consultar existencias</h1>
+<h1>5. CONSULTAR EXISTENCIAS</h1>
 <p class="bullet">• Ingrese a Existencias para revisar los productos y sus cantidades registradas.</p>
 <p class="bullet">• Consulte el detalle de lotes y vencimientos cuando necesite identificar disponibilidad.</p>
 <p class="bullet">• Los lotes vencidos no deben usarse para una nueva entrega; la consulta no sustituye un conteo físico.</p>
 <figure><img src="capturas/05-existencias.png"><figcaption>Consulta de existencias.</figcaption></figure>
-<h1>6. Realizar un inventario físico</h1>
+<h1>6. REALIZAR UN INVENTARIO FÍSICO</h1>
 <p class="bullet">• Abra Inventario físico y cree o seleccione la sesión correspondiente a la ubicación.</p>
 <p class="bullet">• Cuente físicamente cada producto e ingrese la cantidad observada de forma explícita.</p>
 <p class="bullet">• Revise las diferencias antes de confirmar. Cuando corresponda una pérdida, registre una justificación clara para conservar el motivo en el historial.</p>
 <p class="bullet">• Respete las restricciones de revisión de productos controlados y los permisos del perfil.</p>
 <figure><img src="capturas/06-inventario-fisico.png"><figcaption>Sesiones de inventario físico.</figcaption></figure>
-<h1>7. Revisar alertas</h1>
+<h1>7. REVISAR ALERTAS</h1>
 <p class="bullet">• Abra Alertas y revise el tipo, producto, lote y fecha o umbral asociado.</p>
 <p class="bullet">• Priorice los vencimientos y stock bajo según las condiciones de su establecimiento simulado.</p>
 <p class="bullet">• Si necesita cambiar un umbral, use las opciones disponibles para su rol y confirme el efecto en la vista.</p>
 <figure><img src="capturas/07-alertas.png"><figcaption>Vista de alertas.</figcaption></figure>
-<h1>8. Consultar reportes</h1>
+<h1>8. CONSULTAR REPORTES</h1>
 <p class="bullet">• Abra Reportes y elija el informe disponible para su perfil.</p>
 <p class="bullet">• Defina filtros o período antes de interpretar los resultados; exporte si necesita conservar una copia de trabajo.</p>
 <figure><img src="capturas/08-reportes.png"><figcaption>Menú de reportes.</figcaption></figure>
-<h1>9. Seguir movimientos en kardex</h1>
+<h1>9. SEGUIR MOVIMIENTOS EN KARDEX</h1>
 <p class="bullet">• En Reportes, ingrese a Kardex o movimientos de inventario.</p>
 <p class="bullet">• Filtre por producto y fechas. Revise entradas, salidas, lotes y motivos para comprender el recorrido.</p>
 <p class="bullet">• Compare con el documento que originó el movimiento antes de investigar una diferencia.</p>
 <figure><img src="capturas/09-kardex.png"><figcaption>Consulta de movimientos.</figcaption></figure>
-<h1>10. Registrar pedidos</h1>
+<h1>10. REGISTRAR PEDIDOS</h1>
 <p class="bullet">• Abra Pedidos y seleccione la acción de creación o consulta disponible.</p>
 <p class="bullet">• Revise proveedor, productos y cantidades antes de confirmar. CENABAST cumple el papel de intermediario dentro del contexto del proyecto.</p>
 <p class="bullet">• Un pedido por sí solo no debe confundirse con una recepción física confirmada.</p>
 <figure><img src="capturas/10-pedidos.png"><figcaption>Vista de pedidos.</figcaption></figure>
-<h1>11. Revisar auditoría</h1>
+<h1>11. REVISAR AUDITORÍA</h1>
 <p class="bullet">• Abra Auditoría con un perfil autorizado.</p>
 <p class="bullet">• Busque por usuario, acción o período y examine el detalle del evento.</p>
 <p class="bullet">• El navegador y la IP dependen de la información recibida y de la configuración de red del servidor.</p>
 <figure><img src="capturas/11-auditoria.png"><figcaption>Consulta de eventos de auditoría.</figcaption></figure>
-<h1>12. Atención en mostrador</h1>
+<h1>12. ATENCIÓN EN MOSTRADOR</h1>
 <p class="bullet">• Ingrese a Mostrador y busque al paciente con su identificador antes de crear un registro.</p>
 <p class="bullet">• Seleccione el paciente y siga el flujo de receta y entrega. Revise los datos que el sistema complete automáticamente.</p>
 <p class="bullet">• La dispensación está sujeta a disponibilidad de lote y a las validaciones o autorizaciones que correspondan.</p>
 <figure><img src="capturas/12-mostrador.png"><figcaption>Inicio del flujo de atención.</figcaption></figure>
-<h1>13. Paciente y receta</h1>
+<h1>13. PACIENTE Y RECETA</h1>
 <p class="bullet">• En la ficha del paciente, compruebe la identificación y consulte sus recetas.</p>
 <p class="bullet">• Para una receta nueva, ingrese los datos solicitados y seleccione los medicamentos. Verifique que el código de barras se complete cuando el producto lo tenga registrado.</p>
 <p class="bullet">• Revise las fechas y cantidades. Una receta futura o vencida puede estar registrada, pero debe cumplir las condiciones del sistema para dispensarse.</p>
 <p class="bullet">• Corrija errores antes de cualquier entrega; una entrega realizada forma parte del historial. La cuota mensual de la simulación se registra en el sistema según el flujo autorizado.</p>
 <figure><img src="capturas/13-paciente.png"><figcaption>Ficha de paciente y registro de receta con datos ficticios.</figcaption></figure>
-<h1>14. Comprobante de entrega</h1>
+<h1>14. COMPROBANTE DE ENTREGA</h1>
 <p class="bullet">• Al completar una entrega, abra el comprobante e imprima desde el botón disponible.</p>
 <p class="bullet">• El comprobante simulado no muestra precios y genera dos copias: una para quien atiende y otra para el paciente.</p>
 <p class="bullet">• Seleccione la impresora y revise la vista previa. La impresión real fue confirmada por el usuario; si cambia de impresora o navegador, haga una nueva prueba.</p>
-<h1>15. Recepción y remesas</h1>
+<h1>15. RECEPCIÓN Y REMESAS</h1>
 <p class="bullet">• Abra Remesas y consulte o registre la recepción disponible para su perfil.</p>
 <p class="bullet">• Compruebe producto, lote, vencimiento y cantidades frente a lo recibido antes de confirmar.</p>
 <p class="bullet">• Vuelva a Existencias o Kardex para verificar el movimiento registrado.</p>
 <figure><img src="capturas/14-remesas.png"><figcaption>Vista de remesas.</figcaption></figure>
-<h1>16. Carro de paro y unidosis</h1>
+<h1>16. CARRO DE PARO Y UNIDOSIS</h1>
 <p class="bullet">• Abra el módulo de Carro de paro / Unidosis con un perfil habilitado.</p>
 <p class="bullet">• Para abastecer un carro, seleccione carro, producto y cantidad. El sistema traslada unidades desde el inventario general y mantiene el detalle del lote.</p>
 <p class="bullet">• Consulte el stock del carro, sus mínimos y vencimientos. Revise las restricciones de productos controlados.</p>
 <p class="bullet">• Para unidosis, seleccione la operación correspondiente, verifique producto y cantidad e imprima las etiquetas si procede.</p>
 <figure><img src="capturas/15-carro-unidosis.png"><figcaption>Módulo de carro de paro y unidosis.</figcaption></figure>
-<h1>17. Productos controlados</h1>
+<h1>17. PRODUCTOS CONTROLADOS</h1>
 <p class="bullet">• Abra Controlados con el perfil autorizado y revise las operaciones pendientes o registradas.</p>
 <p class="bullet">• Compruebe paciente, receta, producto y cantidad. Siga la autorización independiente del químico farmacéutico cuando el sistema la solicite.</p>
 <figure><img src="capturas/16-controlados.png"><figcaption>Módulo de controlados.</figcaption></figure>
-<h1>18. Autorizaciones</h1>
+<h1>18. AUTORIZACIONES</h1>
 <p class="bullet">• El químico farmacéutico ingresa a Autorizaciones y revisa cada solicitud y sus antecedentes.</p>
 <p class="bullet">• Apruebe o rechace según el caso y las reglas de la simulación; verifique el resultado antes de continuar la atención.</p>
 <figure><img src="capturas/17-autorizaciones.png"><figcaption>Bandeja de autorizaciones.</figcaption></figure>
-<h1>19. Problemas frecuentes</h1>
+<h1>19. PROBLEMAS FRECUENTES</h1>
 <p class="bullet">• No encuentro un paciente: compruebe el identificador y vuelva a buscar antes de crear uno nuevo.</p>
 <p class="bullet">• No puedo entregar: revise vigencia, cuota, autorización y existencias de lotes no vencidos.</p>
 <p class="bullet">• No veo una opción: confirme el perfil y consulte al administrador.</p>

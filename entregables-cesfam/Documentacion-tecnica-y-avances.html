@@ -1,17 +1,12 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Documentación técnica y avances</title><style>@page{size:A4;margin:19mm 20mm 20mm}body{font-family:Arial,sans-serif;color:#202b34;font-size:10.5pt;line-height:1.48}h1{font-size:16pt;color:#17456b;margin:20pt 0 8pt;break-after:avoid}h2{font-size:12pt;color:#255a7c;margin:14pt 0 6pt;break-after:avoid}.title{font-size:27pt;margin-top:55pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}img{width:100%;max-width:165mm;height:auto;border:1px solid #dbe3e9}figcaption{font-size:9pt;color:#526579;font-style:italic}.pagebreak{break-after:page}</style></head><body><h1 class="title">Documentación técnica y avances</h1><p>Sistema de simulación de farmacia CESFAM</p>
-<p>Fecha: 27 de noviembre de 2026</p>
-<p>Versión de referencia: eade3bb</p>
-<p>Documento preparado el 27 de noviembre de 2026 a partir del repositorio CESFAM, revisión eade3bb. Las capturas corresponden a una instalación aislada con datos ficticios.</p>
-<div class="pagebreak"></div>
-<h1>1. Propósito y alcance</h1>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Documentación técnica y avances</title><style>@page{size:letter;margin:36mm 17mm 17mm}body{font-family:"Times New Roman",Times,serif;color:#000;font-size:11pt;line-height:1.5;text-align:justify}h1{font-size:14pt;color:#000;margin:16pt 0 9pt;text-align:center;break-after:avoid}h2{font-size:11.5pt;font-weight:bold;margin:12pt 0 6pt;break-after:avoid}.cover{text-align:center}.cover h1{font-size:20pt;margin:55pt 0 28pt}.cover h2{font-size:20pt;margin:0 0 25pt}.cover .subtitle{font-size:14pt}.cover .details{text-align:left;margin-top:115pt}.cover .details p{margin:0 0 6pt}.pagebreak{break-after:page}.index p{margin:0 0 5pt}p{margin:0 0 9pt}.bullet{margin-left:15pt;text-indent:-11pt}figure{margin:12pt 0 16pt;text-align:center;break-inside:avoid}figure img{width:100%;max-width:165mm;height:auto}figcaption{font-size:10pt;font-style:italic}</style></head><body><section class="cover"><h1>DOCUMENTACIÓN TÉCNICA Y AVANCES</h1><h2>SISTEMA DE FARMACIA ASISTENCIAL CESFAM</h2><p class="subtitle">Sistema de simulación de farmacia CESFAM</p><div class="details"><p>DOCUMENTO: DOCUMENTACIÓN TÉCNICA Y AVANCES.</p><p>ASIGNATURA: PROYECTO INTEGRADO.</p><p>FECHA: 27 DE NOVIEMBRE DE 2026.</p><p>VERSIÓN DE REFERENCIA: eade3bb.</p></div></section><div class="pagebreak"></div><section class="index"><h1>Índice</h1><p>1. Propósito y alcance</p><p>2. Arquitectura y componentes</p><p>3. Módulos y reglas principales</p><p>4. Modelo de información y trazabilidad</p><p>5. Puesta en marcha y mantenimiento</p><p>6. Avances y cambios relevantes</p><p>7. Validación disponible y límites</p><p>8. Archivos de consulta</p></section><div class="pagebreak"></div><h1>1. PROPÓSITO Y ALCANCE</h1>
 <p>El sistema CESFAM Farmacia es una aplicación web para simular la gestión de una farmacia asistencial. Reúne productos, existencias, pacientes, recetas, dispensaciones, reportes y auditoría. La información de demostración no representa atenciones reales.</p>
 <p>Este documento describe lo que se identificó en el repositorio y distingue la evidencia de prueba de las funciones que todavía requieren validación con usuarios.</p>
-<h1>2. Arquitectura y componentes</h1>
+<h1>2. ARQUITECTURA Y COMPONENTES</h1>
 <p class="bullet">• Aplicación: Laravel 13 y PHP 8.4; vistas Blade con Alpine.js y recursos compilados con Vite.</p>
 <p class="bullet">• Persistencia: MySQL 8.4 en el entorno descrito por el proyecto. Las pruebas automatizadas documentadas también usan SQLite.</p>
 <p class="bullet">• Infraestructura descrita: contenedores Docker y despliegue de demostración en AWS EC2, RDS y S3. La disponibilidad y configuración reales dependen del entorno instalado.</p>
 <p class="bullet">• Modelo de acceso: administrador, vendedor, técnico en farmacia y químico farmacéutico. Las opciones visibles dependen del rol; existen cinco cuentas de demostración, con dos químicos farmacéuticos.</p>
-<h1>3. Módulos y reglas principales</h1>
+<h1>3. MÓDULOS Y REGLAS PRINCIPALES</h1>
 <h2>Datos maestros</h2>
 <p>El catálogo mantiene productos, identificadores y familias. El SKU identifica internamente el producto; el código de barras cumple una función de identificación comercial y no debe suponerse equivalente al SKU. El precio inicial de compra tiene carácter referencial. Las familias acordadas son medicamentos, dispositivos médicos e insumos dentales; pueden existir datos anteriores preservados.</p>
 <h2>Operaciones y dispensación</h2>
@@ -27,25 +22,25 @@
 <h2>Reportes, alertas y auditoría</h2>
 <p>Los reportes incluyen consultas de movimientos, entradas y salidas, kardex y auditoría, según el rol. Las alertas muestran condiciones como stock y vencimiento. Se deben revisar sus umbrales y contexto de datos antes de interpretar una alerta como una orden de compra.</p>
 <p>La auditoría conserva información de acciones y acceso, incluido navegador e IP cuando el entorno la proporciona correctamente. Detrás de un proxy, la IP depende de una configuración confiable; no debe aceptarse indiscriminadamente cualquier cabecera enviada por el cliente.</p>
-<h1>4. Modelo de información y trazabilidad</h1>
+<h1>4. MODELO DE INFORMACIÓN Y TRAZABILIDAD</h1>
 <p>Las entidades principales comprenden usuarios y roles, productos y familias, lotes y existencias, pacientes, recetas y detalles, entregas, movimientos, conteos, aprobaciones y eventos de auditoría. Las relaciones permiten seguir qué producto y lote participó en una operación.</p>
 <p>El registro de movimientos sirve de soporte histórico; una cantidad visible es una situación calculada o mantenida por el sistema, no reemplaza el detalle de entradas y salidas. Se recomienda revisar las migraciones, restricciones, índices y consultas reales antes de afirmar que el modelo está plenamente optimizado.</p>
-<h1>5. Puesta en marcha y mantenimiento</h1>
+<h1>5. PUESTA EN MARCHA Y MANTENIMIENTO</h1>
 <p class="bullet">• Consultar primero README.md y farmacia-app/README.md para requisitos, variables, pasos Docker y comandos actualizados del proyecto.</p>
 <p class="bullet">• Preparar un archivo de entorno propio a partir del ejemplo y definir claves y credenciales fuera del control de versiones. Nunca incluir respaldos ni datos reales en los entregables.</p>
 <p class="bullet">• Levantar los servicios indicados por el repositorio, instalar dependencias cuando corresponda, ejecutar migraciones y compilar recursos. Confirmar conectividad y permisos antes de cargar datos de demostración.</p>
 <p class="bullet">• Usar seeders de demostración solamente en una base aislada. Antes de modificar un entorno compartido, verificar destino, respaldo y plan de recuperación. No ejecutar migraciones destructivas ni eliminar volúmenes sobre una base que deba conservarse.</p>
 <p class="bullet">• Verificar inicio de sesión por rol, colas o tareas programadas si están configuradas, almacenamiento y acceso a los reportes. Registrar versión, fecha y resultados de cada despliegue.</p>
-<h1>6. Avances y cambios relevantes</h1>
+<h1>6. AVANCES Y CAMBIOS RELEVANTES</h1>
 <p class="bullet">• El repositorio integra organización por módulos, catálogo con SKU, separación de consulta de existencias y conteo físico, y reportes de trazabilidad.</p>
 <p class="bullet">• La dispensación considera lotes, FEFO, recetas, cuotas y autorización de operaciones que lo requieren.</p>
 <p class="bullet">• Se incorporaron ajustes justificados por pérdida, abastecimiento de carro desde stock general, flujos de unidosis y comprobante simulado sin precio con dos copias.</p>
 <p class="bullet">• Se trabajó la auditoría de acceso, la presentación de acciones en productos y la protección contra duplicidad de pacientes. La revisión eade3bb corresponde al estado utilizado para esta documentación.</p>
-<h1>7. Validación disponible y límites</h1>
+<h1>7. VALIDACIÓN DISPONIBLE Y LÍMITES</h1>
 <p>RESULTADOS-DE-PRUEBAS.md registra, al 26 de noviembre de 2026, 192 pruebas y 1.625 aserciones con SQLite; también documenta subconjuntos ejecutados con MySQL y cinco pruebas JavaScript. Son resultados históricos registrados en el repositorio, no una ejecución repetida durante la preparación de estos documentos.</p>
 <p>El documento de resultados informa una prueba local k6 de 20 sesiones durante 60 segundos, y un análisis ZAP de alcance limitado con alertas pendientes de revisión. Estos datos no demuestran capacidad de producción ni ausencia de vulnerabilidades. El usuario confirmó que la impresión doble funcionó en una impresora real; no se dispone aquí de modelo, navegador ni protocolo de esa comprobación.</p>
 <p>Quedan recomendadas la revisión de hallazgos ZAP, pruebas en navegadores e impresoras del entorno de presentación, mediciones representativas y aceptación de los flujos por el docente. No hay integración demostrada con sistemas clínicos externos ni emisión tributaria real.</p>
-<h1>8. Archivos de consulta</h1>
+<h1>8. ARCHIVOS DE CONSULTA</h1>
 <p class="bullet">• README.md y farmacia-app/README.md: arquitectura, instalación y operación.</p>
 <p class="bullet">• farmacia-app/RESULTADOS-DE-PRUEBAS.md: ejecución, resultados y límites de las pruebas registradas.</p>
 <p class="bullet">• farmacia-app/routes/web.php: rutas y agrupaciones por acceso.</p>
