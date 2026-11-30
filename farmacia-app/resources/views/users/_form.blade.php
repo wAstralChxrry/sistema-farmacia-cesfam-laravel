@@ -11,7 +11,7 @@
     </div>
     <div>
         <label for="phone" class="mb-1.5 block text-sm font-medium text-[#334155]">Teléfono</label>
-        <input id="phone" name="phone" type="tel" value="{{ old('phone', $user?->phone) }}" data-phone-input required maxlength="30" autocomplete="tel" @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror class="min-h-11 w-full rounded-lg border border-[#CBD5E1] px-3.5 text-sm focus:border-[#0F6CBD] focus:outline-none focus:ring-2 focus:ring-[#0F6CBD]/20">
+        <input id="phone" name="phone" type="tel" value="{{ old('phone', $user?->phone) }}" data-phone-input required maxlength="11" placeholder="9 1234 5678" autocomplete="tel" @error('phone') aria-invalid="true" aria-describedby="phone-error" @enderror class="min-h-11 w-full rounded-lg border border-[#CBD5E1] px-3.5 text-sm focus:border-[#0F6CBD] focus:outline-none focus:ring-2 focus:ring-[#0F6CBD]/20">
         @error('phone')<p id="phone-error" class="mt-1.5 text-sm text-[#B91C1C]">{{ $message }}</p>@enderror
     </div>
     <div>

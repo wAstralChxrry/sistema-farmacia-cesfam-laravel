@@ -50,11 +50,17 @@ document.querySelectorAll('[data-password-confirmation]').forEach((confirmation)
 
 document.querySelectorAll('[data-phone-input]').forEach((input) => {
     const validate = () => input.setCustomValidity(
-        input.value && (!/^[+0-9().\s-]+$/.test(input.value) || !/\d/.test(input.value))
-            ? 'Ingresa un teléfono válido con números y separadores habituales.' : '',
+        input.value && !/^9 \d{4} \d{4}$/.test(input.value)
+            ? 'Ingresa el teléfono con el formato 9 1234 5678.' : '',
     );
-    input.addEventListener('input', validate);
-    input.addEventListener('blur', validate);
+    const format = () => {
+        if (/^9\d{8}$/.test(input.value)) {
+            input.value = `${input.value.slice(0, 1)} ${input.value.slice(1, 5)} ${input.value.slice(5)}`;
+        }
+        validate();
+    };
+    input.addEventListener('input', format);
+    input.addEventListener('blur', format);
 });
 
 document.querySelectorAll('[data-stock-minimo]').forEach((input) => {

@@ -187,7 +187,9 @@ class MostradorController extends Controller
         $data = $request->validate([
             'rut' => ['required', 'string', 'max:12', new ChileanRut],
             'nombre' => ['required', 'string', 'max:100'],
-            'telefono' => ['required', 'string', 'max:20'],
+            'telefono' => ['required', 'string', 'regex:/\A9 [0-9]{4} [0-9]{4}\z/'],
+        ], [
+            'telefono.regex' => 'Ingresa el teléfono con el formato 9 1234 5678.',
         ]);
         $variantes = $this->variantesRut($data['rut']);
         $data['rut'] = $variantes[0];

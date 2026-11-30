@@ -38,7 +38,7 @@
                     @csrf
                     <input type="hidden" name="rut" :value="rut" value="{{ old('rut') }}">
                     <label class="text-sm font-medium">Nombre completo<input name="nombre" value="{{ old('nombre') }}" required maxlength="100" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
-                    <label class="text-sm font-medium">Teléfono<input name="telefono" value="{{ old('telefono') }}" required maxlength="20" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
+                    <label class="text-sm font-medium">Teléfono<input type="tel" name="telefono" value="{{ old('telefono') }}" data-phone-input autocomplete="tel" required maxlength="11" placeholder="9 1234 5678" class="mt-1 block min-h-11 w-full rounded-lg border border-[#94A3B8] px-3"></label>
                     <button type="submit" class="min-h-11 rounded-lg bg-[#0F6CBD] px-5 text-sm font-semibold text-white sm:justify-self-start">Registrar paciente</button>
                 </form>
             </div>

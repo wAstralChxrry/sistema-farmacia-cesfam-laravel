@@ -100,7 +100,7 @@ class Hu01AccessTest extends TestCase
         $data = [
             'rut' => '11111111-1',
             'name' => 'Usuario de prueba',
-            'phone' => '900000000',
+            'phone' => '9 0000 0000',
             'role' => UserRole::Vendedor->value,
             'password' => 'ClaveDePrueba123',
             'password_confirmation' => 'ClaveDePrueba123',
@@ -125,7 +125,7 @@ class Hu01AccessTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Administrador]);
 
         $this->actingAs($admin)->post('/users', [
-            'rut' => '11111111-1', 'name' => 'Usuario de prueba', 'phone' => '900000000',
+            'rut' => '11111111-1', 'name' => 'Usuario de prueba', 'phone' => '9 0000 0000',
             'role' => UserRole::Vendedor->value, 'password' => 'corta123', 'password_confirmation' => 'corta123',
         ])->assertSessionHasErrors('password');
 
@@ -137,7 +137,7 @@ class Hu01AccessTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Administrador]);
         User::factory()->create(['rut' => '11111111-1']);
         $data = [
-            'name' => 'Usuario de prueba', 'phone' => '900000000',
+            'name' => 'Usuario de prueba', 'phone' => '9 0000 0000',
             'role' => UserRole::Vendedor->value, 'password' => 'ClaveDePrueba123',
             'password_confirmation' => 'ClaveDePrueba123',
         ];

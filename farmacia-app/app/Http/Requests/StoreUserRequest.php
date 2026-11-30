@@ -29,7 +29,7 @@ class StoreUserRequest extends FormRequest
         return [
             'rut' => ['required', 'string', 'max:12', new ChileanRut, Rule::unique('users', 'rut')],
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:30', 'regex:/\A(?=.*[0-9])[+0-9().\s-]+\z/'],
+            'phone' => ['required', 'string', 'regex:/\A9 [0-9]{4} [0-9]{4}\z/'],
             'role' => ['required', Rule::enum(UserRole::class)],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
@@ -41,7 +41,7 @@ class StoreUserRequest extends FormRequest
             'required' => 'El campo :attribute es obligatorio.',
             'max.string' => 'El campo :attribute no puede superar :max caracteres.',
             'rut.unique' => 'Este RUT ya está registrado.',
-            'phone.regex' => 'Ingresa un teléfono válido con números y separadores habituales.',
+            'phone.regex' => 'Ingresa el teléfono con el formato 9 1234 5678.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
             'password.min' => 'La contraseña debe tener al menos :min caracteres.',
         ];

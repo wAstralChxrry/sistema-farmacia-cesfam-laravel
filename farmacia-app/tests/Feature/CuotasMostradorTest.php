@@ -63,7 +63,7 @@ class CuotasMostradorTest extends TestCase
         $product = DB::table('productos')->where('codigo_barras', 'DEMO-ESC-A')->value('id');
         $program = DB::table('programas_salud')->where('codigo', 'GES')->value('id');
         $site = DB::table('establecimientos')->where('codigo', 'DEMO-ESCENARIOS')->value('id');
-        $this->actingAs($user)->post('/mostrador/pacientes', ['rut' => '90000105-3', 'nombre' => 'Paciente ficticio nuevo', 'telefono' => '12345678'])->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/mostrador/pacientes', ['rut' => '90000105-3', 'nombre' => 'Paciente ficticio nuevo', 'telefono' => '9 1234 5678'])->assertSessionHasNoErrors();
         $patient = DB::table('pacientes')->where('rut', '90000105-3')->value('id');
         $this->post('/mostrador/recetas', ['paciente_id' => $patient, 'numero' => 'R-NUEVA-CUOTA', 'prescriptor' => 'Prescriptor ficticio', 'tipo' => 'ESTANDAR', 'fecha_emision' => today()->toDateString(), 'vigente_hasta' => today()->addDays(30)->toDateString()])->assertSessionHasNoErrors();
         $recipe = DB::table('recetas')->where('numero', 'R-NUEVA-CUOTA')->value('id');

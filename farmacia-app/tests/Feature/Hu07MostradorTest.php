@@ -52,20 +52,35 @@ class Hu07MostradorTest extends TestCase
     public function test_registra_paciente_normalizado_y_rechaza_duplicados(): void
     {
         $user = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
-        $this->actingAs($user)->post('/mostrador/pacientes', ['rut' => '12.345.678-5', 'nombre' => 'Paciente ficticio', 'telefono' => '12345678'])
+        $this->actingAs($user)->post('/mostrador/pacientes', ['rut' => '12.345.678-5', 'nombre' => 'Paciente ficticio', 'telefono' => '9 1234 5678'])
             ->assertRedirect('/mostrador')->assertSessionHasNoErrors();
         $patient = DB::table('pacientes')->where('rut', '12345678-5')->first();
         $this->assertNotNull($patient);
         $this->assertDatabaseHas('audit_events', ['event_key' => 'paciente.created', 'entidad_id' => $patient->id]);
-        $this->from('/mostrador')->post('/mostrador/pacientes', ['rut' => '123456785', 'nombre' => 'Otro', 'telefono' => '12345678'])->assertSessionHasErrors('rut');
+        $this->from('/mostrador')->post('/mostrador/pacientes', ['rut' => '123456785', 'nombre' => 'Otro', 'telefono' => '9 1234 5678'])->assertSessionHasErrors('rut');
         $this->assertSame(1, DB::table('pacientes')->where('rut', '12345678-5')->count());
         $this->postJson('/mostrador/buscar', ['rut' => '12.345.678-5'])->assertOk()->assertJson(['encontrado' => true])->assertSessionHas('mostrador.paciente_id', $patient->id);
         $this->postJson('/mostrador/buscar', ['rut' => '11.111.111-1'])->assertOk()->assertJson(['encontrado' => false])->assertSessionMissing('mostrador.paciente_id');
         DB::table('pacientes')->insert(['rut' => '01234567-4', 'nombre' => 'Paciente anterior', 'telefono' => '12345678']);
         $this->postJson('/mostrador/buscar', ['rut' => '1234567-4'])->assertOk()->assertJson(['encontrado' => true]);
-        $this->post('/mostrador/pacientes', ['rut' => '1234567-4', 'nombre' => 'Duplicado', 'telefono' => '12345678'])->assertSessionHasErrors('rut');
+        $this->post('/mostrador/pacientes', ['rut' => '1234567-4', 'nombre' => 'Duplicado', 'telefono' => '9 1234 5678'])->assertSessionHasErrors('rut');
         DB::table('pacientes')->insert(['rut' => '1234567-4', 'nombre' => 'Paciente duplicado', 'telefono' => '12345678']);
         $this->postJson('/mostrador/buscar', ['rut' => '1234567-4'])->assertUnprocessable()->assertJsonValidationErrors('rut')->assertSessionMissing('mostrador.paciente_id');
+    }
+
+    public function test_registro_de_paciente_valida_telefono_en_el_servidor(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::TecnicoFarmacia]);
+        $data = ['rut' => '12.345.678-5', 'nombre' => 'Paciente ficticio'];
+
+        $this->actingAs($user)->from('/mostrador')->post('/mostrador/pacientes', [...$data, 'telefono' => '123abc456'])
+            ->assertSessionHasErrors('telefono');
+        $this->assertDatabaseMissing('pacientes', ['rut' => '12345678-5']);
+
+        $this->post('/mostrador/pacientes', [...$data, 'telefono' => '8 1234 5678'])->assertSessionHasErrors('telefono');
+        $this->post('/mostrador/pacientes', [...$data, 'telefono' => '9 1234 5678'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pacientes', ['rut' => '12345678-5', 'telefono' => '9 1234 5678']);
     }
 
     public function test_tecnico_registra_receta_para_paciente_seleccionado_y_vendedor_no_puede(): void
